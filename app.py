@@ -34,17 +34,64 @@ from scout.tools import AdzunaClient, FixtureJobsClient  # noqa: E402
 
 st.set_page_config(page_title="Talent Market Scout", page_icon="🧭", layout="wide")
 
-st.markdown("""
-<style>
-.block-container {max-width: 1100px; padding-top: 2rem;}
-.outlook {border-radius: 10px; padding: 1.1rem 1.4rem; margin: .4rem 0 1.2rem; color: #fff;}
-.outlook h2 {margin: 0; font-size: 2rem; color: #fff;}
-.outlook p {margin: .35rem 0 0; opacity: .95;}
-.o-Favourable {background: #15803D;} .o-Competitive {background: #B45309;} .o-Hard {background: #B91C1C;}
-.conf {font-weight: 600; padding: 1px 8px; border-radius: 999px; font-size: .8rem; color: #fff;}
-.c-High {background: #15803D;} .c-Medium {background: #B45309;} .c-Low {background: #B91C1C;}
-.why {color: #5B6478; font-size: .88rem; margin-top: -.4rem;}
-</style>""", unsafe_allow_html=True)
+STYLE = """@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+:root { --ink:#172033; --mist:#EEF1F4; --cobalt:#2547D0; --contour:#C9D3E0; --muted:#55607A;
+        --sage:#1F7A4D; --ochre:#B86F00; --brick:#B3261E; }
+.stApp, .stApp p, .stApp label, .stApp input, .stApp textarea, .stApp button, .stApp li, .stApp td, .stApp th,
+.stMarkdown, [data-testid="stMetricValue"], [data-testid="stMetricLabel"] { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 { font-family: 'Bricolage Grotesque', 'IBM Plex Sans', sans-serif; letter-spacing: -0.01em; color: var(--ink); }
+[data-testid="stIconMaterial"] { font-family: 'Material Symbols Rounded' !important; }
+.block-container { max-width: 1040px; padding-top: 1.5rem; }
+.stApp p, .stApp li { line-height: 1.6; }
+.scout-head { position: relative; padding: 2.2rem 0 1.6rem; margin-bottom: .6rem; border-bottom: 1px solid var(--contour); overflow: hidden; }
+.scout-head svg { position: absolute; right: -40px; top: -30px; width: 560px; height: 260px; opacity: .55; pointer-events: none; }
+.scout-head h1 { font-size: 3.1rem; font-weight: 800; line-height: 1.02; margin: 0 0 .7rem; padding: 0; max-width: 12ch; }
+.scout-head p { font-size: 1.06rem; color: var(--muted); max-width: 58ch; margin: 0; }
+.stApp button[kind="primaryFormSubmit"], .stApp button[kind="primary"] { background: var(--cobalt); border: 0; font-weight: 600; border-radius: 6px; }
+.stApp button[kind="primaryFormSubmit"]:hover, .stApp button[kind="primary"]:hover { background: #1B37A8; }
+.stApp button:focus-visible { outline: 3px solid #8FA6F0; outline-offset: 2px; }
+[data-testid="stForm"] { background: #FFFFFF; border: 1px solid var(--contour); border-radius: 10px; }
+.gauge { background: #FFFFFF; border: 1px solid var(--contour); border-radius: 12px; padding: 1.5rem 1.6rem 1.3rem; margin: .8rem 0 1.4rem; }
+.gauge .rating { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 3.4rem; line-height: 1; margin: 0; }
+.gauge .rating.Favourable { color: var(--sage); } .gauge .rating.Competitive { color: var(--ochre); } .gauge .rating.Hard { color: var(--brick); }
+.gauge .reason { color: var(--ink); margin: .6rem 0 1.1rem; max-width: 70ch; }
+.track { position: relative; height: 14px; border-radius: 7px; display: flex; overflow: hidden; }
+.track span { display: block; height: 100%; }
+.z1 { background: #CFE6D9; } .z2 { background: #F3DEB8; } .z3 { background: #F1C9C5; }
+.marker-wrap { position: relative; height: 0; }
+.marker { position: absolute; top: -22px; width: 4px; height: 30px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .82rem; margin-top: .45rem; }
+.scale b { color: var(--ink); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .marker { animation: slide .9s cubic-bezier(.2,.8,.2,1) both; } }
+@keyframes slide { from { opacity: 0; transform: translate(-2px, -10px); } }
+.figures { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 0; border-top: 1px solid var(--contour); border-bottom: 1px solid var(--contour); margin: 1rem 0 1.2rem; }
+.figures div { padding: .9rem 1rem .9rem 0; }
+.figures div + div { padding-left: 1rem; border-left: 1px solid var(--contour); }
+.figures .k { color: var(--muted); font-size: .85rem; margin: 0; }
+.figures .v { font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.7rem; font-weight: 700; margin: .1rem 0 0; color: var(--ink); line-height: 1.15; }
+.figures .v.small { font-size: 1.15rem; }
+.figures .note { color: var(--muted); font-size: .8rem; margin: .25rem 0 0; }
+@media (max-width: 720px) { .figures { grid-template-columns: 1fr; } .figures div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--contour); } .scout-head h1 { font-size: 2.3rem; } .gauge .rating { font-size: 2.5rem; } }
+.ins { border-left: 5px solid var(--contour); padding: .55rem 0 .55rem 1rem; margin: 0 0 .2rem; }
+.ins.High { border-color: var(--sage); } .ins.Medium { border-color: var(--ochre); } .ins.Low { border-color: var(--brick); }
+.ins p { margin: 0; color: var(--ink); }
+.ins .meta { color: var(--muted); font-size: .84rem; margin-top: .2rem; }
+.ins .meta strong { font-weight: 600; }
+.ins.High .meta strong { color: var(--sage); } .ins.Medium .meta strong { color: var(--ochre); } .ins.Low .meta strong { color: var(--brick); }
+.why { color: var(--muted); font-size: .9rem; margin: -.3rem 0 .4rem; }
+.demo-note { background: #E4EAFB; color: #1B2F7A; border-radius: 8px; padding: .7rem 1rem; font-size: .92rem; margin-bottom: 1rem; }
+"""
+st.html(f"<style>{STYLE}</style>")  # CSS-only st.html is injected into the page without taking space
+
+CONTOURS = """<svg viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="#2547D0" stroke-width="1">
+<path d="M40 210 C120 150 180 190 250 140 S390 60 520 90" opacity=".35"/>
+<path d="M60 230 C140 175 200 215 270 165 S400 90 540 118" opacity=".3"/>
+<path d="M20 185 C100 125 170 160 235 115 S380 30 500 62" opacity=".4"/>
+<path d="M90 250 C170 200 230 240 300 190 S420 120 560 146" opacity=".22"/>
+<path d="M0 160 C80 100 150 130 215 90 S370 0 480 34" opacity=".45"/>
+<ellipse cx="420" cy="120" rx="46" ry="24" opacity=".5"/><ellipse cx="420" cy="120" rx="24" ry="11" opacity=".6"/>
+<circle cx="420" cy="120" r="3" fill="#2547D0" stroke="none"/>
+</svg>"""
 
 
 @st.cache_resource
@@ -95,9 +142,10 @@ with st.sidebar:
     st.caption(f"Model: {config.LLM_MODEL if mode == 'live' else 'scripted rules'}")
 
 # ------------------------------------------------------------------ header + form
-st.title("Talent Market Scout")
-st.write("Describe a hiring request. The agent asks if anything is unclear, pulls real postings, "
-         "and writes a market brief where every number links back to the postings behind it.")
+st.markdown(f"""<div class="scout-head">{CONTOURS}
+<h1>Talent Market Scout</h1>
+<p>Name a role and a place. The agent asks about anything unclear, reads the live job postings,
+and writes a market brief where every number points back to the postings behind it.</p></div>""", unsafe_allow_html=True)
 
 with st.form("request"):
     c1, c2 = st.columns([3, 1])
@@ -119,7 +167,7 @@ if go:
         request = text.strip() + (f" ({', '.join(extras)})" if extras else "")
         ss.ctx_args = (mode, approve)
         ss.request_text = request
-        with st.status("Running the agent…", expanded=False) as s:
+        with st.status("Reading the market…", expanded=False) as s:
             ss.result = runner.start(get_graph(), request, make_context(mode, approve))
             s.update(label="Paused for your input" if ss.result.paused else "Brief ready", state="complete")
 
@@ -177,28 +225,40 @@ if res is not None and res.paused:
 if res is not None and not res.paused and res.brief:
     b = res.brief
     o = b.hiring_outlook
-    st.markdown(f"<div class='outlook o-{o.rating.split()[0]}'><h2>{o.rating}</h2><p>{o.reason}</p></div>",
-                unsafe_allow_html=True)
+    lo, hi = config.OUTLOOK_FAVOURABLE_MAX, config.OUTLOOK_COMPETITIVE_MAX
+    pos = max(0, min(100, o.score))
+    st.markdown(f"""<div class="gauge">
+<p class="rating {o.rating.split()[0]}">{o.rating}</p>
+<p class="reason">{o.reason}</p>
+<div class="track" role="img" aria-label="Market pressure {o.score} out of 100">
+<span class="z1" style="width:{lo}%"></span><span class="z2" style="width:{hi - lo}%"></span><span class="z3" style="width:{100 - hi}%"></span></div>
+<div class="marker-wrap"><div class="marker" style="left:{pos}%"></div></div>
+<div class="scale"><span>Favourable</span><span>Market pressure <b>{o.score}</b> of 100</span><span>Hard to fill</span></div>
+</div>""", unsafe_allow_html=True)
     st.write(b.summary)
     n = b.run_notes
     sb = b.recommendations.salary_band
-    m = st.columns([1, 1, 2])
-    m[0].metric("Postings analysed", n.postings_analysed)
-    m[1].metric("Broadening rounds", f"{n.retries_used} of 2")
-    band = (f"{sb.currency} {sb.min:,.0f} – {sb.max:,.0f} a year "
-            f"({'employer-disclosed' if sb.basis == 'disclosed' else 'Adzuna estimates'}, {sb.sample_size} postings)") if sb \
-        else "Not enough pay data for a band"
-    m[2].markdown(f"**Advertise as:** {b.recommendations.job_title}  \n**Salary band:** {band}  \n"
-                  f"<span class='why'>{b.recommendations.salary_note}</span>", unsafe_allow_html=True)
+    band = f"{sb.currency} {sb.min:,.0f} to {sb.max:,.0f}" if sb else "Not enough pay data"
+    band_note = (f"Annual, {'employer-disclosed' if sb.basis == 'disclosed' else 'Adzuna estimates'}, "
+                 f"{sb.sample_size} postings") if sb else b.recommendations.salary_note
+    st.markdown(f"""<div class="figures">
+<div><p class="k">Postings analysed</p><p class="v">{n.postings_analysed}</p><p class="note">Broadened {n.retries_used} of 2 times</p></div>
+<div><p class="k">Advertise as</p><p class="v small">{b.recommendations.job_title}</p></div>
+<div><p class="k">Salary band, middle 50%</p><p class="v small">{band}</p><p class="note">{band_note}</p></div>
+</div>""", unsafe_allow_html=True)
     if "fixtures" in n.data_source:
-        st.info("Demo mode: these figures come from synthetic sample postings, not live Adzuna data.")
+        st.markdown("<div class='demo-note'>Demo mode: these figures come from synthetic sample postings, not live Adzuna data.</div>",
+                    unsafe_allow_html=True)
 
     t1, t2, t3, t4 = st.tabs(["Insights", "Full brief", "Run notes", "JSON"])
     with t1:
         for ins in b.insights:
-            st.markdown(f"<span class='conf c-{ins.confidence}'>{ins.confidence}</span> &nbsp;{ins.text}", unsafe_allow_html=True)
-            with st.expander(f"{ins.posting_count} postings behind this · {ins.dimension}"):
-                st.write(", ".join(ins.evidence_ids[:60]) + (" …" if len(ins.evidence_ids) > 60 else ""))
+            st.markdown(f"<div class='ins {ins.confidence}'><p>{ins.text}</p>"
+                        f"<p class='meta'><strong>{ins.confidence} confidence</strong>, based on {ins.posting_count} postings</p></div>",
+                        unsafe_allow_html=True)
+            if ins.evidence_ids:
+                with st.expander(f"Show the {len(ins.evidence_ids)} posting ids"):
+                    st.write(", ".join(ins.evidence_ids[:80]) + (" …" if len(ins.evidence_ids) > 80 else ""))
         st.markdown("**Lead the job description with:** " + (", ".join(b.recommendations.top_skills) or "not enough skill data"))
     with t2:
         st.markdown(res.markdown)

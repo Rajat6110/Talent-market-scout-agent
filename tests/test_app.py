@@ -26,8 +26,7 @@ def test_ui_clarify_pause_then_brief():
     assert any("A few questions" in s.value for s in at.subheader)
     _submit(at, "Continue with these answers")  # defaults: Software / All of Texas
     assert not at.exception
-    assert any(t.label == "Postings analysed" for t in at.metric)
-    assert any("Advertise as:** Software Engineer" in m.value for m in at.markdown)
+    assert any("Postings analysed" in m.value and "Software Engineer" in m.value for m in at.markdown)
 
 
 def test_ui_plan_approval_pause():
@@ -37,4 +36,4 @@ def test_ui_plan_approval_pause():
     _submit(at, "Scout the market")
     assert any("Review the search plan" in s.value for s in at.subheader)
     _submit(at, "Approve and fetch postings")
-    assert not at.exception and any(t.label == "Postings analysed" for t in at.metric)
+    assert not at.exception and any("Postings analysed" in m.value for m in at.markdown)
