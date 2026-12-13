@@ -69,8 +69,8 @@ CONF_MEDIUM_MIN = 10            # 10-29, or >= 30 but mixed -> Medium; < 10 -> L
 SALARY_DISPERSION_MIXED = 0.6   # IQR / median above this = "mixed" pay signal
 
 # ---------------------------------------------------------------- outlook (see README)
-OUTLOOK_FAVOURABLE_MAX = 40     # pressure score < 40 -> Favourable
-OUTLOOK_COMPETITIVE_MAX = 65    # 40-64 -> Competitive; >= 65 -> Hard to fill
+OUTLOOK_FAVOURABLE_MAX = 35     # pressure score < 35 -> Favourable
+OUTLOOK_COMPETITIVE_MAX = 72    # 35-71 -> Competitive; >= 72 -> Hard to fill
 THIN_MARKET_POSTINGS = 10       # fewer relevant postings -> scarcity, Hard to fill (Low confidence)
 
 

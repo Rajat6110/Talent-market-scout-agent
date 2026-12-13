@@ -33,6 +33,8 @@ class ScoutState(TypedDict, total=False):
     # ---- request & clarification -------------------------------------------------------
     request: HiringRequest
     """Normalised hiring request. Written by intake; refined by check_clarity after answers."""
+    currency_explicit: bool
+    """True if the user (not a stored preference) chose the currency. Written by intake; read by write_brief."""
     clarity: ClarityCheck
     """Latest clarity verdict + questions. Written by check_clarity; read by route_after_clarity and clarify."""
     clarification_log: Annotated[list[dict], operator.add]

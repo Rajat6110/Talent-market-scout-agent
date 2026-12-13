@@ -222,7 +222,10 @@ def build_gb():
             s, extra, ct = (a, a + rng.choice([50, 100, 150]), False), "Outside IR35, £{}-{} per day.".format(a, a + 100), "contract"
         else:
             s, extra, ct = salary(45000, 105000, 0.55, 0.35), "", "full_time"
-        rows.append(make_posting(seniorise(t), rng.choice(GB_COMPANIES), "London", "UK", "UK", "software_engineer", s, extra_text=extra,
+        team = rng.choice(["Payments", "Platform", "Data", "Mobile", "Growth", "Identity", "Search", "Infrastructure",
+                           "Risk", "Checkout", "Core Banking", "Developer Experience", "Trading", "Ads", "ML Platform"])
+        t = f"{seniorise(t)} - {team}" if rng.random() < 0.85 else seniorise(t)
+        rows.append(make_posting(t, rng.choice(GB_COMPANIES), "London", "UK", "UK", "software_engineer", s, extra_text=extra,
                                  contract_time="full_time" if ct == "full_time" else "contract"))
     for _ in range(40):
         rows.append(make_posting(seniorise("Data Analyst"), rng.choice(GB_COMPANIES), "London", "UK", "UK", "data_analyst",

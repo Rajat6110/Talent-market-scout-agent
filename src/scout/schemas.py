@@ -135,6 +135,7 @@ class SearchAttempt(BaseModel):
     results: int = 0
     total_available: Optional[int] = None
     error: Optional[str] = None
+    fatal: bool = False
 
 
 # =============================================================== skills
@@ -159,6 +160,7 @@ class CountItem(BaseModel):
 
 class DemandStats(BaseModel):
     postings_analysed: int
+    posting_ids: list[str] = Field(default_factory=list, description="Ids of every analysed posting.")
     distinct_employers: int
     recency: dict[str, int] = Field(description="Counts per bucket: last_7_days, 8_14_days, 15_30_days, older, unknown")
     share_last_14_days: float
