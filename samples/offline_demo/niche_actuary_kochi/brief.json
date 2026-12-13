@@ -1,0 +1,334 @@
+{
+  "request": {
+    "role": "Actuary",
+    "location": "Kochi",
+    "seniority": null,
+    "work_mode": null,
+    "currency": null,
+    "country_code": "in",
+    "details": null
+  },
+  "generated_at": "2026-12-13T07:01:07+00:00",
+  "summary": "5 relevant postings for Actuary in Kerala (last 120 days) after 2 broadening rounds, from 5 distinct employers. 2 of 5 postings (40%) disclose pay; 2 more carry Adzuna model-estimated salaries, which are reported separately. Hiring outlook: Hard to fill.",
+  "insights": [
+    {
+      "text": "5 relevant postings for Actuary in Kerala (last 120 days) after 2 broadening rounds, from 5 distinct employers.",
+      "dimension": "demand",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5100201373",
+        "5100202076",
+        "5100200934",
+        "5100202911",
+        "5100203263"
+      ]
+    },
+    {
+      "text": "Top hiring employers: Aon (1), EXL (1), ICICI Lombard (1); the top 5 employers account for 100% of postings.",
+      "dimension": "demand",
+      "confidence": "Low",
+      "posting_count": 3,
+      "evidence_ids": [
+        "5100200934",
+        "5100201373",
+        "5100202911"
+      ]
+    },
+    {
+      "text": "2 of 5 postings (40%) disclose pay; 2 more carry Adzuna model-estimated salaries, which are reported separately.",
+      "dimension": "pay",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5100201373",
+        "5100202076",
+        "5100200934",
+        "5100202911",
+        "5100203263"
+      ]
+    },
+    {
+      "text": "Most-requested skills, counted once per posting: SQL (5 of 5, 100%), IFoA (3 of 5, 60%), Excel (2 of 5, 40%), IRDAI regulations (2 of 5, 40%), Prophet (2 of 5, 40%).",
+      "dimension": "skills",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5100200934",
+        "5100201373",
+        "5100202076",
+        "5100202911",
+        "5100203263"
+      ]
+    },
+    {
+      "text": "4 of 5 postings (80%) were posted in the last 14 days.",
+      "dimension": "demand",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5100201373",
+        "5100202076",
+        "5100200934",
+        "5100202911",
+        "5100203263"
+      ]
+    },
+    {
+      "text": "0 of 5 postings (0%) are senior or lead level; 0 (0%) are junior.",
+      "dimension": "demand",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5100201373",
+        "5100202076",
+        "5100200934",
+        "5100202911",
+        "5100203263"
+      ]
+    },
+    {
+      "text": "SQL is the most requested skill, named in 5 of 5 postings (100%).",
+      "dimension": "skills",
+      "confidence": "Low",
+      "posting_count": 5,
+      "evidence_ids": [
+        "5100200934",
+        "5100201373",
+        "5100202076",
+        "5100202911",
+        "5100203263"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Pricing Actuary",
+    "salary_band": null,
+    "salary_note": "Insufficient pay data: 2 disclosed and 2 estimated salaries (need at least 5).",
+    "top_skills": [
+      "SQL",
+      "IFoA",
+      "Excel",
+      "IRDAI regulations",
+      "Prophet"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Hard to fill",
+    "reason": "5 postings from 5 employers, 80% posted in the last 14 days, 0% senior/lead, 40% disclose pay (pressure score 38/100).",
+    "score": 38,
+    "signals": {
+      "postings": 5,
+      "distinct_employers": 5,
+      "share_last_14_days": 0.8,
+      "senior_share": 0.0,
+      "disclosure_share": 0.4,
+      "rule": "thin-market override (< 10 postings)",
+      "score_volume": 7.8,
+      "score_employers": 7.8,
+      "score_recency": 16.0,
+      "score_seniority": 0.0,
+      "score_pay_transparency": 6.0
+    }
+  },
+  "run_notes": {
+    "questions_and_answers": [],
+    "plan_review": null,
+    "postings_fetched": 19,
+    "postings_after_dedupe": 5,
+    "postings_analysed": 5,
+    "search_attempts": [
+      {
+        "round": 0,
+        "what": "Actuary",
+        "where": "Kochi",
+        "country": "in",
+        "max_days_old": 30,
+        "page": 1,
+        "results": 2,
+        "total_available": 2,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 0,
+        "what": "Actuarial Analyst",
+        "where": "Kochi",
+        "country": "in",
+        "max_days_old": 30,
+        "page": 1,
+        "results": 1,
+        "total_available": 1,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 0,
+        "what": "Pricing Actuary",
+        "where": "Kochi",
+        "country": "in",
+        "max_days_old": 30,
+        "page": 1,
+        "results": 2,
+        "total_available": 2,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 1,
+        "what": "Actuary",
+        "where": "Kochi",
+        "country": "in",
+        "max_days_old": 60,
+        "page": 1,
+        "results": 2,
+        "total_available": 2,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 1,
+        "what": "Actuarial Analyst",
+        "where": "Kochi",
+        "country": "in",
+        "max_days_old": 60,
+        "page": 1,
+        "results": 1,
+        "total_available": 1,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 1,
+        "what": "Pricing Actuary",
+        "where": "Kochi",
+        "country": "in",
+        "max_days_old": 60,
+        "page": 1,
+        "results": 2,
+        "total_available": 2,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 1,
+        "what": "Actuarial Consultant",
+        "where": "Kochi",
+        "country": "in",
+        "max_days_old": 60,
+        "page": 1,
+        "results": 0,
+        "total_available": 0,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 2,
+        "what": "Actuary",
+        "where": "Kerala",
+        "country": "in",
+        "max_days_old": 120,
+        "page": 1,
+        "results": 4,
+        "total_available": 4,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 2,
+        "what": "Actuarial Analyst",
+        "where": "Kerala",
+        "country": "in",
+        "max_days_old": 120,
+        "page": 1,
+        "results": 1,
+        "total_available": 1,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 2,
+        "what": "Pricing Actuary",
+        "where": "Kerala",
+        "country": "in",
+        "max_days_old": 120,
+        "page": 1,
+        "results": 4,
+        "total_available": 4,
+        "error": null,
+        "fatal": false
+      },
+      {
+        "round": 2,
+        "what": "Actuarial Consultant",
+        "where": "Kerala",
+        "country": "in",
+        "max_days_old": 120,
+        "page": 1,
+        "results": 0,
+        "total_available": 0,
+        "error": null,
+        "fatal": false
+      }
+    ],
+    "retries_used": 2,
+    "batches": 1,
+    "assumptions": [
+      "Widened the search area from Kochi to Kerala to find enough postings.",
+      "Pay reported as annual INR (the currency Adzuna uses for this country)."
+    ],
+    "warnings": [
+      "Only 3 relevant postings found; broadening (retry 1/2): added titles ['Actuarial Consultant']; date window 30 -> 60 days.",
+      "Only 3 relevant postings found; broadening (retry 2/2): location 'Kochi' -> 'Kerala'; date window -> 120 days.",
+      "Thin evidence: only 5 relevant postings found after 2 broadening round(s)."
+    ],
+    "data_source": "fixtures (synthetic Adzuna-shaped data); LLM: scripted (rule-based, offline)"
+  },
+  "sources": [
+    {
+      "id": "5100200934",
+      "title": "Actuarial Analyst",
+      "company": "ICICI Lombard",
+      "location": "Kochi, Kerala",
+      "created": "2026-12-11",
+      "salary": "2,675,000-2,961,000 (disclosed; ~INR 2,818,000/yr, annual)",
+      "url": "https://www.adzuna.example/details/5100200934"
+    },
+    {
+      "id": "5100203263",
+      "title": "Actuary",
+      "company": "Swiss Re",
+      "location": "Thiruvananthapuram, Kerala",
+      "created": "2026-11-30",
+      "salary": "2,255,000-2,510,000 (disclosed; ~INR 2,382,500/yr, annual)",
+      "url": "https://www.adzuna.example/details/5100203263"
+    },
+    {
+      "id": "5100201373",
+      "title": "Pricing Actuary",
+      "company": "EXL",
+      "location": "Kochi, Kerala",
+      "created": "2026-12-10",
+      "salary": null,
+      "url": "https://www.adzuna.example/details/5100201373"
+    },
+    {
+      "id": "5100202076",
+      "title": "Pricing Actuary",
+      "company": "Milliman",
+      "location": "Kochi, Kerala",
+      "created": "2026-12-09",
+      "salary": "2,370,000-2,370,000 (Adzuna estimate; ~INR 2,370,000/yr, annual)",
+      "url": "https://www.adzuna.example/details/5100202076"
+    },
+    {
+      "id": "5100202911",
+      "title": "Pricing Actuary",
+      "company": "Aon",
+      "location": "Thiruvananthapuram, Kerala",
+      "created": "2026-11-28",
+      "salary": "2,012,000-2,012,000 (Adzuna estimate; ~INR 2,012,000/yr, annual)",
+      "url": "https://www.adzuna.example/details/5100202911"
+    }
+  ]
+}

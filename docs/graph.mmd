@@ -1,0 +1,38 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	intake(intake)
+	check_clarity(check_clarity)
+	clarify(clarify)
+	plan_search(plan_search)
+	approve_plan(approve_plan)
+	fetch_postings(fetch_postings)
+	assess_coverage(assess_coverage)
+	broaden_search(broaden_search)
+	extract_skills(extract_skills)
+	analyse(analyse)
+	write_brief(write_brief)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> intake;
+	analyse --> write_brief;
+	approve_plan --> fetch_postings;
+	assess_coverage -.-> analyse;
+	assess_coverage -.-> broaden_search;
+	assess_coverage -.-> extract_skills;
+	broaden_search --> fetch_postings;
+	check_clarity -.-> clarify;
+	check_clarity -.-> plan_search;
+	clarify --> check_clarity;
+	extract_skills --> analyse;
+	fetch_postings --> assess_coverage;
+	intake --> check_clarity;
+	plan_search --> approve_plan;
+	write_brief --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+
