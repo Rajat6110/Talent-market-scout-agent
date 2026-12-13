@@ -51,7 +51,7 @@ def intake(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     if prefs.get("currency") and not req.currency:
         req.currency = prefs["currency"]
         assumptions.append(f"Reported pay in {req.currency} (your saved currency preference).")
-    if prefs.get("country_code") and not req.country_code and req.location:
+    if prefs.get("country_code") and not req.country_code and not req.location.strip():
         req.country_code = prefs["country_code"]
         assumptions.append(f"Searched country '{req.country_code}' (your saved default country).")
     return {"request": req, "currency_explicit": currency_explicit, "clarify_rounds": 0, "retry_count": 0, "warnings": warnings, "assumptions": assumptions}

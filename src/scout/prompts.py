@@ -48,6 +48,8 @@ A request is NOT CLEAR when:
 - the location is a whole state/country that could mean one city or the whole area ("Texas", "India") and the user has not said which; or
 - the location is missing, or the country cannot be inferred.
 
+The jobs API covers only these countries: at, au, be, br, ca, ch, de, es, fr, gb, in, it, mx, nl, nz, pl, sg, us, za. If the location is in another country, the request is NOT clear: say so in reasoning and ask for a covered location.
+
 Seniority, work mode and currency are optional: never mark a request unclear only because they are missing.
 
 When NOT clear, ask 1-3 short, targeted questions, each tied to a field, with a one-line "why" and 2-4 options when natural. Do not ask about anything already answered in clarification_log.

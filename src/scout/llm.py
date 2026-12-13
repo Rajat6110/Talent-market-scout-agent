@@ -42,12 +42,16 @@ def missing_llm_key(model: str) -> str | None:
 class LLMProvider:
     """Real LLM: primary model with retry, plus an optional cheaper fallback model."""
 
-    def __init__(self, model: str = config.LLM_MODEL, fallback: str | None = config.LLM_FALLBACK_MODEL):
+    def __init__(self, primary, fallback=None, name: str = "llm"):
+        self.primary, self.fallback, self.name = primary, fallback, name
+
+    @classmethod
+    def from_env(cls, model: str = config.LLM_MODEL, fallback: str | None = config.LLM_FALLBACK_MODEL) -> "LLMProvider":
         from langchain.chat_models import init_chat_model
 
-        self.name = model
-        self.primary = init_chat_model(model, temperature=config.LLM_TEMPERATURE)
-        self.fallback = init_chat_model(fallback, temperature=config.LLM_TEMPERATURE) if fallback and fallback != model else None
+        primary = init_chat_model(model, temperature=config.LLM_TEMPERATURE)
+        backup = init_chat_model(fallback, temperature=config.LLM_TEMPERATURE) if fallback and fallback != model else None
+        return cls(primary, backup, name=model + (f" (fallback {fallback})" if backup else ""))
 
     def structured(self, schema: type) -> Runnable:
         chain = self.primary.with_structured_output(schema).with_retry(stop_after_attempt=2)
@@ -170,5 +174,5 @@ def default_llm():
     """Scripted LLM in offline mode, otherwise the configured provider (built once)."""
     global _default
     if _default is None:
-        _default = ScriptedLLM() if config.offline_mode() else LLMProvider()
+        _default = ScriptedLLM() if config.offline_mode() else LLMProvider.from_env()
     return _default
