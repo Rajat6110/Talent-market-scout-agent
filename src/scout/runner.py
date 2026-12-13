@@ -36,10 +36,16 @@ def _result(graph, thread_id: str, out: dict) -> StepResult:
     return StepResult(thread_id, payload, state.get("brief"), state.get("brief_markdown"), state)
 
 
-def start(graph, request: Any, context: ScoutContext, thread_id: str | None = None) -> StepResult:
+def start(graph, request: Any, context: ScoutContext, thread_id: str | None = None,
+          overrides: dict | None = None) -> StepResult:
+    """``overrides`` carries form fields (seniority, work_mode, currency) separately from the
+    free-text request, so they are applied as structured values instead of being parsed."""
     thread_id = thread_id or f"run-{uuid.uuid4().hex[:10]}"
     cfg = {"configurable": {"thread_id": thread_id}, "recursion_limit": 60}
-    out = graph.invoke({"raw_request": request}, config=cfg, context=context)
+    payload = {"raw_request": request}
+    if overrides := {k: v for k, v in (overrides or {}).items() if v}:
+        payload["request_overrides"] = overrides
+    out = graph.invoke(payload, config=cfg, context=context)
     return _result(graph, thread_id, out)
 
 

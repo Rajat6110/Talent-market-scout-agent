@@ -130,6 +130,7 @@ _SENIORITY = re.compile(r"\b(junior|jr|entry[- ]level|mid[- ]level|senior|sr|lea
 def parse_request(text: str) -> HiringRequest:
     raw = (text or "").strip()
     low = raw.lower()
+    raw = re.sub(r"\([^)]*\)?", " ", raw).strip()  # "(junior, remote)" notes: keep flags from `low`, drop from fields
     seniority = None
     if m := _SENIORITY.search(raw):
         seniority = m.group(1).lower().replace("sr", "senior").replace("jr", "junior")

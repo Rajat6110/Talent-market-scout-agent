@@ -43,6 +43,9 @@ def intake(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
                                      lambda: heuristics.parse_request(text), "intake")
             if w:
                 warnings.append(w)
+    for field, value in (state.get("request_overrides") or {}).items():
+        if field in ("seniority", "work_mode", "currency") and value:
+            setattr(req, field, value.upper() if field == "currency" else value.lower())
     if req.country_code is None:
         req.country_code = heuristics.country_for(req.location)
 

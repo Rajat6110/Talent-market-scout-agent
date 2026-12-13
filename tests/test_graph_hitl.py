@@ -81,3 +81,22 @@ def test_store_remembers_explicit_currency_across_runs(graph, make_ctx):
     assert any("saved currency" in a for a in r2.brief.run_notes.assumptions)
     r3 = runner.start(graph, "Data Analyst, Mumbai", make_ctx(user_id="someone-else"))
     assert r3.brief.request.currency in (None, "INR")
+
+
+def test_form_details_are_structured_and_missing_location_is_asked(graph, make_ctx):
+    """Regression: optional details used to be glued onto the text and garble role/location."""
+    ctx = make_ctx()
+    r = runner.start(graph, "Data analyst", ctx, overrides={"seniority": "junior", "work_mode": "hybrid", "currency": "INR"})
+    assert r.paused and any(q["field"] == "location" for q in r.interrupt["questions"])
+    req = r.state["request"]
+    assert req.role.lower() == "data analyst" and req.location == ""
+    assert (req.seniority, req.work_mode, req.currency) == ("junior", "hybrid", "INR")
+    r = runner.resume(graph, r.thread_id, ["Bangalore"], ctx)
+    assert not r.paused and r.brief.run_notes.postings_analysed > 0
+    assert r.brief.request.location == "Bangalore" and r.brief.recommendations.job_title.lower().startswith(("data analyst", "junior data analyst"))
+
+
+def test_parenthetical_notes_do_not_leak_into_fields():
+    from scout.heuristics import parse_request
+    r = parse_request("Data analyst (junior level, hybrid, pay in INR)")
+    assert r.role.lower() == "data analyst" and r.location == "" and r.currency == "INR" and r.work_mode == "hybrid"

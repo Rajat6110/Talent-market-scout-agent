@@ -168,12 +168,12 @@ if go:
     if not text.strip():
         st.warning("Enter a role and a location, for example “Data Analyst, Bangalore”.")
     else:
-        extras = [x for x in [seniority and f"{seniority} level", work_mode, currency and f"pay in {currency}"] if x]
-        request = text.strip() + (f" ({', '.join(extras)})" if extras else "")
+        request = text.strip()
+        overrides = {"seniority": seniority, "work_mode": work_mode, "currency": currency}
         ss.ctx_args = (mode, approve, provider)
         ss.request_text = request
         with st.status("Reading the market…", expanded=False) as s:
-            ss.result = runner.start(get_graph(), request, make_context(mode, approve, provider))
+            ss.result = runner.start(get_graph(), request, make_context(mode, approve, provider), overrides=overrides)
             s.update(label="Paused for your input" if ss.result.paused else "Brief ready", state="complete")
 
 res = ss.result

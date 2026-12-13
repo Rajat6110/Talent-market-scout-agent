@@ -30,6 +30,9 @@ class ScoutState(TypedDict, total=False):
     raw_request: Any
     """User input: free text ("Engineer, Texas") or a dict of HiringRequest fields. Set by the caller."""
 
+    request_overrides: dict
+    """Structured form fields (seniority, work_mode, currency) set by the caller; applied by intake."""
+
     # ---- request & clarification -------------------------------------------------------
     request: HiringRequest
     """Normalised hiring request. Written by intake; refined by check_clarity after answers."""

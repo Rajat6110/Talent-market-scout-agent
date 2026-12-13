@@ -47,6 +47,9 @@ class StartRun(BaseModel):
     provider: Optional[Literal["anthropic", "openai", "gemini"]] = None
     approve_plan: bool = False
     user_id: str = Field(default="web-user", max_length=80)
+    seniority: Optional[Literal["junior", "mid", "senior", "lead"]] = None
+    work_mode: Optional[Literal["onsite", "hybrid", "remote"]] = None
+    currency: Optional[str] = Field(default=None, max_length=3)
 
 
 class Resume(BaseModel):
@@ -108,7 +111,8 @@ def start_run(body: StartRun) -> dict:
     if body.mode == "live" and (problems := _live_problems(body.provider)):
         raise HTTPException(400, f"Live mode needs {', '.join(problems)} on the server. Use demo mode or add the keys.")
     settings = body.model_dump()
-    res = runner.start(GRAPH, body.request.strip(), _context(settings))
+    overrides = {"seniority": body.seniority, "work_mode": body.work_mode, "currency": body.currency}
+    res = runner.start(GRAPH, body.request.strip(), _context(settings), overrides=overrides)
     _RUNS[res.thread_id] = settings
     return _payload(res)
 

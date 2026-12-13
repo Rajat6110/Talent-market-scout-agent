@@ -56,11 +56,11 @@
     e.preventDefault();
     const text = $("#request").value.trim();
     if (!text) return;
-    const extras = [$("#seniority").value && `${$("#seniority").value} level`, $("#workmode").value, $("#currency").value && `pay in ${$("#currency").value}`].filter(Boolean);
-    const request = text + (extras.length ? ` (${extras.join(", ")})` : "");
+    const request = text;
     pauseEl.hidden = true; briefEl.hidden = true; sawQuestions = false;
     setSteps("request");
-    await run(() => api("/api/runs", { request, mode: form.mode.value, provider: $("#provider").value, approve_plan: $("#approve").checked, user_id: userId }),
+    await run(() => api("/api/runs", { request, mode: form.mode.value, provider: $("#provider").value, approve_plan: $("#approve").checked, user_id: userId,
+      seniority: $("#seniority").value || null, work_mode: $("#workmode").value || null, currency: $("#currency").value || null }),
       "Reading the request and the market…");
   });
 
