@@ -172,8 +172,9 @@ if go:
         overrides = {"seniority": seniority, "work_mode": work_mode, "currency": currency}
         ss.ctx_args = (mode, approve, provider)
         ss.request_text = request
-        with st.status("Reading the market…", expanded=False) as s:
-            ss.result = runner.start(get_graph(), request, make_context(mode, approve, provider), overrides=overrides)
+        with st.status("Reading the market…", expanded=True) as s:
+            ss.result = runner.start(get_graph(), request, make_context(mode, approve, provider), overrides=overrides,
+                                     on_step=lambda m: s.write("✓ " + m))
             s.update(label="Paused for your input" if ss.result.paused else "Brief ready", state="complete")
 
 res = ss.result
@@ -199,8 +200,8 @@ if res is not None and res.paused:
                 else:
                     answers.append(st.text_input("Your answer", key=f"t{res.thread_id}{payload['round']}{i}"))
             if st.form_submit_button("Continue with these answers", type="primary"):
-                with st.spinner("Resuming…"):
-                    ss.result = runner.resume(get_graph(), res.thread_id, answers, ctx)
+                with st.status("Resuming with your answers…", expanded=True) as s:
+                    ss.result = runner.resume(get_graph(), res.thread_id, answers, ctx, on_step=lambda m: s.write("✓ " + m))
                 st.rerun()
     elif payload["type"] == "plan_approval":
         st.subheader("Review the search plan")
@@ -222,8 +223,9 @@ if res is not None and res.paused:
                              "target_postings": int(target)}.items():
                     if v != plan[k]:
                         edits[k] = v
-                with st.spinner("Fetching and analysing postings…"):
-                    ss.result = runner.resume(get_graph(), res.thread_id, {"approved": True, "edits": edits}, ctx)
+                with st.status("Fetching and analysing postings…", expanded=True) as s:
+                    ss.result = runner.resume(get_graph(), res.thread_id, {"approved": True, "edits": edits}, ctx,
+                                              on_step=lambda m: s.write("✓ " + m))
                 st.rerun()
 
 # ------------------------------------------------------------------ brief

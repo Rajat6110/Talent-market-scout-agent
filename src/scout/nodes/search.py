@@ -3,7 +3,8 @@ assess_coverage, broaden_search and the second router."""
 
 from __future__ import annotations
 
-from typing import Union
+from concurrent.futures import ThreadPoolExecutor
+from typing import Optional, Union
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.runtime import Runtime
@@ -80,8 +81,9 @@ def fetch_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     new_msgs, attempts, warnings = [], [], []
     raw_count, calls = 0, 0
 
-    def run_call(args: dict, call_id: str) -> ToolMessage:
-        nonlocal raw_count, calls
+    def prepare(args: dict) -> tuple[dict, Optional[str]]:
+        """Normalise the model's arguments; return a skip reason instead of calling when needed."""
+        nonlocal calls
         args = {"what": str(args.get("what") or plan.title_variants[0]),
                 "where": plan.location if args.get("where") is None else str(args.get("where")),
                 "country": str(args.get("country") or plan.country_code).lower(),
@@ -89,23 +91,51 @@ def fetch_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
                 "page": max(1, int(args.get("page") or 1))}
         key = _attempt_key(args["what"], args["where"], args["max_days_old"], args["page"])
         if any(a.fatal for a in attempts):
-            return ToolMessage("Skipped: the jobs API reported a fatal error.", tool_call_id=call_id, name="search_jobs")
+            return args, "Skipped: the jobs API reported a fatal error."
+        if breaker["open"]:
+            return args, "Skipped: the jobs API keeps failing; stopped calling it for this round."
         if key in done:
-            return ToolMessage("Already searched; skipped.", tool_call_id=call_id, name="search_jobs")
+            return args, "Already searched; skipped."
         if calls >= config.MAX_TOOL_CALLS_PER_FETCH:
-            return ToolMessage("Call budget exhausted; stop searching.", tool_call_id=call_id, name="search_jobs")
+            return args, "Call budget exhausted; stop searching."
         calls += 1
         done.add(key)
-        msg = tool.invoke({"type": "tool_call", "id": call_id, "name": "search_jobs", "args": args})
+        return args, None
+
+    def record(args: dict, msg) -> ToolMessage:
+        nonlocal raw_count
         res = msg.artifact
         attempts.append(SearchAttempt(round=round_no, what=args["what"], where=args["where"], country=args["country"],
                                       max_days_old=args["max_days_old"], page=args["page"], results=len(res.postings),
                                       total_available=res.total_available, error=res.error, fatal=res.fatal))
+        breaker["fails"] = breaker["fails"] + 1 if res.error else 0
+        if breaker["fails"] >= config.MAX_CONSECUTIVE_API_FAILURES:
+            breaker["open"] = True
         raw_count += len(res.postings)
         for p in res.postings:
             collected.setdefault(p.id, p)
-        return ToolMessage(msg.content, tool_call_id=call_id, name="search_jobs")  # no artifact in state
+        return ToolMessage(msg.content, tool_call_id=msg.tool_call_id, name="search_jobs")  # no artifact in state
 
+    def run_calls(requested: list[tuple[str, dict]]) -> list[ToolMessage]:
+        """Execute one turn's tool calls concurrently (Adzuna latency dominates run time)."""
+        call = lambda cid, args: tool.invoke({"type": "tool_call", "id": cid, "name": "search_jobs", "args": args})  # noqa: E731
+        results: dict[str, ToolMessage] = {}
+        prepared = []
+        if requested and not any(not a.error for a in [*prior, *attempts]):
+            # nothing has succeeded yet: probe with one call first, so bad keys or a dead API cost one request
+            cid, args = requested[0]
+            args, skip = prepare(args)
+            results[cid] = ToolMessage(skip, tool_call_id=cid, name="search_jobs") if skip else record(args, call(cid, args))
+            requested = requested[1:]
+        prepared = [(cid, *prepare(args)) for cid, args in requested]
+        todo = [(cid, args) for cid, args, skip in prepared if skip is None]
+        with ThreadPoolExecutor(max_workers=config.ADZUNA_PARALLEL_CALLS) as pool:
+            futures = {cid: pool.submit(call, cid, args) for cid, args in todo}
+        for cid, args, skip in prepared:
+            results[cid] = ToolMessage(skip, tool_call_id=cid, name="search_jobs") if skip else record(args, futures[cid].result())
+        return list(results.values())
+
+    breaker = {"fails": 0, "open": False}
     made_calls = False
     for _ in range(config.MAX_TOOL_ROUNDS):
         try:
@@ -121,11 +151,10 @@ def fetch_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         if not ai.tool_calls:
             break
         made_calls = True
-        for tc in ai.tool_calls:
-            tm = run_call(tc.get("args", {}), tc.get("id") or f"call_{len(attempts)}")
-            convo.append(tm)
-            new_msgs.append(tm)
-        if any(a.fatal for a in attempts):
+        tms = run_calls([(tc.get("id") or f"call_{len(attempts)}_{i}", tc.get("args", {})) for i, tc in enumerate(ai.tool_calls)])
+        convo.extend(tms)
+        new_msgs.extend(tms)
+        if any(a.fatal for a in attempts) or breaker["open"]:
             break
         if len(collected) >= plan.target_postings or calls >= config.MAX_TOOL_CALLS_PER_FETCH:
             break
@@ -134,10 +163,9 @@ def fetch_postings(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         # deterministic fallback: page 1 of every planned variant
         if not warnings:
             warnings.append("fetch_postings: model made no tool calls; executed the search plan directly.")
-        for i, v in enumerate(plan.title_variants):
-            run_call({"what": v, "page": 1}, f"fallback_{round_no}_{i}")
-            if any(a.fatal for a in attempts):
-                break
+        run_calls([(f"fallback_{round_no}_{i}", {"what": v, "page": 1}) for i, v in enumerate(plan.title_variants)])
+    if breaker["open"]:
+        warnings.append(f"Jobs API failed {config.MAX_CONSECUTIVE_API_FAILURES} times in a row; stopped searching this round.")
 
     for a in attempts:
         if a.error:
@@ -153,7 +181,12 @@ def assess_coverage(state: ScoutState) -> dict:
     postings = state.get("postings", [])
     relevant = [p for p in postings if is_relevant(p.title, req.role, plan.title_variants)]
     needed = min(config.MIN_RELEVANT_POSTINGS, plan.target_postings)
-    fatal = next((a.error for a in state.get("search_attempts", []) if a.fatal), None)
+    attempts = state.get("search_attempts", [])
+    fatal = next((a.error for a in attempts if a.fatal), None)
+    latest = [a for a in attempts if a.round == state.get("retry_count", 0)]
+    if not fatal and latest and all(a.error for a in latest):
+        # every call this round failed: the API is down, broadening would only add more failing calls
+        fatal = f"Jobs API unavailable: {latest[-1].error}"
     return {"relevant_postings": relevant,
             "coverage": {"relevant": len(relevant), "deduped": len(postings), "target": plan.target_postings,
                          "min_required": needed, "enough": len(relevant) >= needed, "fatal_error": fatal}}

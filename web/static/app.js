@@ -64,10 +64,26 @@
       "Reading the request and the market…");
   });
 
+  const progressEl = document.createElement("ul");
+  progressEl.className = "progress";
+  statusEl.after(progressEl);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
   async function run(call, busyText) {
-    go.disabled = true; setStatus(busyText, "busy");
-    try { handle(await call()); }
-    catch (err) { setStatus(err.message, "error"); }
+    go.disabled = true; setStatus(busyText, "busy"); progressEl.innerHTML = "";
+    pauseEl.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const t0 = Date.now();
+    try {
+      let data = await call();
+      while (data.status === "running") {
+        await sleep(700);
+        data = await api(`/api/runs/${data.thread_id}`);
+        progressEl.innerHTML = data.steps.map((s) => `<li>${esc(s)}</li>`).join("");
+        setStatus(`${busyText} ${Math.round((Date.now() - t0) / 1000)}s`, "busy");
+      }
+      if (data.status === "error") throw new Error("The run failed: " + data.error);
+      handle(data);
+    } catch (err) { setStatus(err.message, "error"); }
     finally { go.disabled = false; }
   }
 
@@ -75,11 +91,13 @@
     threadId = data.thread_id;
     if (data.status === "needs_input") {
       const p = data.interrupt;
+      progressEl.innerHTML = "";
       if (p.type === "clarification") { sawQuestions = true; renderQuestions(p); }
       else if (p.type === "plan_approval") renderPlan(p);
       return;
     }
     pauseEl.hidden = true;
+    progressEl.innerHTML = "";
     setSteps("brief", [...(sawQuestions ? [] : ["questions"]), ...($("#approve").checked ? [] : ["plan"])]);
     setStatus("");
     renderBrief(data.brief, data.markdown);

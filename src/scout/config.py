@@ -36,6 +36,8 @@ def offline_mode() -> bool:
 
 
 LLM_TEMPERATURE = 0.0
+LLM_TIMEOUT_S = 60          # per LLM request; a hung call fails fast and falls back
+LLM_MAX_RETRIES = 1         # SDK-level retries (LangChain .with_retry adds one more attempt)
 
 # Supported LLM providers. Pick one with LLM_PROVIDER (anthropic | openai | gemini | auto).
 # "auto" uses the first provider whose API key is set. Each provider's main and fallback
@@ -84,13 +86,15 @@ def llm_settings(provider: str | None = None) -> LLMSettings:
 # ---------------------------------------------------------------- graph limits
 MAX_CLARIFY_ROUNDS = 2          # clarifying pauses before proceeding with stated defaults
 MAX_BROADEN_RETRIES = 2         # spec: broaden the search at most twice
-MAX_TOOL_ROUNDS = 6             # model <-> tool turns inside one fetch_postings visit
+MAX_TOOL_ROUNDS = 4             # model <-> tool turns inside one fetch_postings visit
 MAX_TOOL_CALLS_PER_FETCH = 14   # hard budget on Adzuna calls per fetch visit (free tier ~250/day)
 
 # ---------------------------------------------------------------- search defaults
 ADZUNA_RESULTS_PER_PAGE = 50    # Adzuna maximum
 ADZUNA_TIMEOUT_S = 10.0
 ADZUNA_MAX_ATTEMPTS = 3         # tenacity: total attempts on 429 / 5xx / timeout
+ADZUNA_PARALLEL_CALLS = 4       # tool calls from one model turn run concurrently
+MAX_CONSECUTIVE_API_FAILURES = 3  # circuit breaker: stop calling an API that keeps failing
 DEFAULT_MAX_DAYS_OLD = 30
 DEFAULT_TARGET_POSTINGS = 100
 MAX_TARGET_POSTINGS = 400

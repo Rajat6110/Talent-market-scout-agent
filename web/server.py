@@ -4,8 +4,9 @@
 
 Endpoints
     GET  /api/config                     providers, which keys are present, whether live mode is possible
-    POST /api/runs                       start a run -> brief, or a pause (questions / plan to approve)
-    POST /api/runs/{thread_id}/resume    answer a pause -> brief, or the next pause
+    POST /api/runs                       start a run in the background -> {thread_id, status: "running"}
+    GET  /api/runs/{thread_id}           poll: progress steps, then the brief or a pause (questions / plan)
+    POST /api/runs/{thread_id}/resume    answer a pause; the run continues in the background
 
 Each run is a LangGraph thread. A pause is ``interrupt()`` saved by the MemorySaver under
 that ``thread_id``; ``resume`` continues it with ``Command(resume=...)``.
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import sys
 import threading
+import uuid
 from pathlib import Path
 from typing import Any, Literal, Optional
 
@@ -38,6 +40,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 GRAPH = build_graph()                 # one checkpointer + store for the process
 _RUNS: dict[str, dict] = {}           # thread_id -> run settings (mode, provider, ...)
 _LLMS: dict[str, Any] = {}
+_JOBS: dict[str, dict] = {}           # thread_id -> {status, steps, result, error}
 _LOCK = threading.Lock()
 
 
@@ -88,6 +91,23 @@ def _payload(res: runner.StepResult) -> dict:
     }
 
 
+def _launch(thread_id: str, work) -> dict:
+    """Run ``work(on_step)`` in a background thread; progress lines land in ``_JOBS``."""
+    job = {"status": "running", "steps": [], "result": None, "error": None}
+    _JOBS[thread_id] = job
+
+    def target():
+        try:
+            res = work(job["steps"].append)
+            job["result"] = _payload(res)
+            job["status"] = job["result"]["status"]
+        except Exception as e:  # noqa: BLE001 - surface any failure to the page instead of hanging
+            job["status"], job["error"] = "error", f"{type(e).__name__}: {e}"
+
+    threading.Thread(target=target, daemon=True).start()
+    return {"thread_id": thread_id, "status": "running", "steps": []}
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
@@ -111,10 +131,25 @@ def start_run(body: StartRun) -> dict:
     if body.mode == "live" and (problems := _live_problems(body.provider)):
         raise HTTPException(400, f"Live mode needs {', '.join(problems)} on the server. Use demo mode or add the keys.")
     settings = body.model_dump()
+    thread_id = f"run-{uuid.uuid4().hex[:10]}"
+    _RUNS[thread_id] = settings
     overrides = {"seniority": body.seniority, "work_mode": body.work_mode, "currency": body.currency}
-    res = runner.start(GRAPH, body.request.strip(), _context(settings), overrides=overrides)
-    _RUNS[res.thread_id] = settings
-    return _payload(res)
+    ctx = _context(settings)
+    return _launch(thread_id, lambda on_step: runner.start(GRAPH, body.request.strip(), ctx, thread_id=thread_id,
+                                                            overrides=overrides, on_step=on_step))
+
+
+@app.get("/api/runs/{thread_id}")
+def get_run(thread_id: str) -> dict:
+    job = _JOBS.get(thread_id)
+    if job is None:
+        raise HTTPException(404, "Unknown run. Start a new one.")
+    out = {"thread_id": thread_id, "status": job["status"], "steps": list(job["steps"])}
+    if job["status"] == "error":
+        out["error"] = job["error"]
+    elif job["result"]:
+        out.update({k: v for k, v in job["result"].items() if k != "status"})
+    return out
 
 
 @app.post("/api/runs/{thread_id}/resume")
@@ -122,7 +157,10 @@ def resume_run(thread_id: str, body: Resume) -> dict:
     settings = _RUNS.get(thread_id)
     if settings is None:
         raise HTTPException(404, "This run is no longer available (the server may have restarted). Start a new one.")
+    if _JOBS.get(thread_id, {}).get("status") == "running":
+        raise HTTPException(409, "This run is still working.")
     snap = GRAPH.get_state({"configurable": {"thread_id": thread_id}})
     if not snap.next:
         raise HTTPException(409, "This run has already finished.")
-    return _payload(runner.resume(GRAPH, thread_id, body.answer, _context(settings)))
+    ctx = _context(settings)
+    return _launch(thread_id, lambda on_step: runner.resume(GRAPH, thread_id, body.answer, ctx, on_step=on_step))

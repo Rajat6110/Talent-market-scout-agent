@@ -11,6 +11,19 @@ def client(monkeypatch):
     return TestClient(app)
 
 
+def wait(client, r, timeout=30):
+    """Poll a background run until it pauses, finishes or fails."""
+    import time
+    tid = r.json()["thread_id"] if hasattr(r, "json") else r["thread_id"]
+    end = time.time() + timeout
+    while time.time() < end:
+        out = client.get(f"/api/runs/{tid}").json()
+        if out["status"] != "running":
+            return out
+        time.sleep(0.05)
+    raise AssertionError("run did not finish")
+
+
 def test_index_and_config(client):
     assert "Talent Market Scout" in client.get("/").text
     cfg = client.get("/api/config").json()
@@ -19,19 +32,21 @@ def test_index_and_config(client):
 
 
 def test_clarify_pause_and_resume(client):
-    r = client.post("/api/runs", json={"request": "Engineer, Texas", "mode": "demo"}).json()
+    r = wait(client, client.post("/api/runs", json={"request": "Engineer, Texas", "mode": "demo"}))
     assert r["status"] == "needs_input" and r["interrupt"]["type"] == "clarification"
-    r2 = client.post(f"/api/runs/{r['thread_id']}/resume", json={"answer": ["Software", "All of Texas"]}).json()
+    assert any("clear" in s for s in r["steps"])  # live progress lines
+    r2 = wait(client, client.post(f"/api/runs/{r['thread_id']}/resume", json={"answer": ["Software", "All of Texas"]}))
     assert r2["status"] == "done" and r2["thread_id"] == r["thread_id"]
+    assert any("Fetched postings" in s for s in r2["steps"]) and any("Wrote the brief" in s for s in r2["steps"])
     assert r2["brief"]["request"]["role"] == "Software Engineer" and r2["markdown"].startswith("# Talent market brief")
     again = client.post(f"/api/runs/{r['thread_id']}/resume", json={"answer": "x"})
     assert again.status_code == 409
 
 
 def test_plan_approval_with_edits(client):
-    r = client.post("/api/runs", json={"request": "Data Analyst, Bangalore", "mode": "demo", "approve_plan": True}).json()
+    r = wait(client, client.post("/api/runs", json={"request": "Data Analyst, Bangalore", "mode": "demo", "approve_plan": True}))
     assert r["interrupt"]["type"] == "plan_approval"
-    r2 = client.post(f"/api/runs/{r['thread_id']}/resume", json={"answer": {"approved": True, "edits": {"max_days_old": 14}}}).json()
+    r2 = wait(client, client.post(f"/api/runs/{r['thread_id']}/resume", json={"answer": {"approved": True, "edits": {"max_days_old": 14}}}))
     assert r2["status"] == "done" and "edited" in r2["brief"]["run_notes"]["plan_review"]
 
 
@@ -42,3 +57,4 @@ def test_live_without_keys_is_a_clear_400(client):
 
 def test_unknown_thread_404(client):
     assert client.post("/api/runs/nope/resume", json={"answer": "x"}).status_code == 404
+    assert client.get("/api/runs/nope").status_code == 404

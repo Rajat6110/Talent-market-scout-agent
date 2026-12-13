@@ -130,7 +130,7 @@ class AdzunaClient:
         @retry(
             retry=retry_if_exception(_is_retryable),
             stop=stop_after_attempt(self._max_attempts),
-            wait=wait_exponential(multiplier=self._backoff, min=0, max=8),
+            wait=wait_exponential(multiplier=self._backoff, min=0, max=4),
             reraise=False,
         )
         def _call() -> dict:

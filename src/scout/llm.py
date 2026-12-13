@@ -50,8 +50,9 @@ class LLMProvider:
         s = config.llm_settings(provider)
         if s.provider == "gemini" and not os.getenv("GOOGLE_API_KEY") and os.getenv("GEMINI_API_KEY"):
             os.environ["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]
-        primary = init_chat_model(s.model, temperature=config.LLM_TEMPERATURE)
-        backup = init_chat_model(s.fallback, temperature=config.LLM_TEMPERATURE) if s.fallback and s.fallback != s.model else None
+        kw = {"temperature": config.LLM_TEMPERATURE, "timeout": config.LLM_TIMEOUT_S, "max_retries": config.LLM_MAX_RETRIES}
+        primary = init_chat_model(s.model, **kw)
+        backup = init_chat_model(s.fallback, **kw) if s.fallback and s.fallback != s.model else None
         return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
 
     def structured(self, schema: type) -> Runnable:
