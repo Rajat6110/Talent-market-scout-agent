@@ -2,80 +2,59 @@
 
 ## Architecture
 
-The agent is a LangGraph `StateGraph` with 11 single-purpose nodes, two routing decisions on
-conditional edges, and two pauses (see the graph in the README). The state is one typed `ScoutState`:
-the request and its clarification log, the search plan, every search attempt, the deduped postings,
-the per-posting skills, the computed stats and facts, the brief, plus `assumptions` and `warnings`
-lists that any node can append to. Each field is documented with the node that writes it.
+The agent is a LangGraph `StateGraph` with 11 single-purpose nodes, two routing decisions on named
+conditional edges, and two pauses (graph in the [README](../README.md#the-graph)). The state is one typed
+`ScoutState`: the request and its clarification log, the search plan, every search attempt, the deduped
+postings, per-posting skills, computed stats and facts, the brief, and `assumptions` and `warnings`
+lists any node can append to. Fields written by parallel branches use `operator.add` reducers.
 
-The main design choice is **LLM for judgement, Python for numbers.** The model decides whether a
-request is ambiguous, which job titles to search, which tool calls to make, which skills a posting
-names, and how to phrase the brief. It never produces a figure. `analytics.py` computes demand, pay and
-skill statistics and turns them into *facts*, each with a posting count, evidence ids and a confidence
-tag from a fixed rule. The brief-writing call receives those facts and must cite a `fact_id` for every
-insight. A validator then rejects any number that does not appear in the cited fact. The model gets
-one corrective retry, after which code replaces the offending text with the computed statement. The
-hiring outlook is a documented 0-100 score; the model only rewords its reason. As a result, every
-figure in a brief can be reproduced by re-running `compute_stats` on the saved postings.
+The central choice is **LLM for judgement, Python for numbers.** The model decides whether a request is
+ambiguous, which titles to search, which tool calls to make, which skills a posting names and how to word
+the brief. It never produces a figure. `analytics.py` turns the postings into *facts*, each with a value,
+a posting count, evidence ids and a confidence tag from a fixed rule. The brief-writing call must cite a
+`fact_id` for every insight, and a validator rejects any number not found in the cited fact (one corrective
+retry, then code substitutes the computed sentence). The hiring outlook is a documented 0-100 score; the
+model only rewords its reason. I chose this because the assessment weights traceability, and an LLM that
+writes numbers will eventually invent one.
 
-Every LLM call uses `with_structured_output(PydanticModel)` with `.with_retry()` and
-`.with_fallbacks([cheaper model])`. If both models fail, a deterministic rule in `heuristics.py`
-takes over and the run notes say so, so a malformed response never crashes a run. The same rules
-power a keyless offline mode, used by the 67-test suite.
-
-Tool calling works as follows. `search_jobs` is a LangChain `@tool` bound with `bind_tools`. The model
-chooses the queries and pages. The node executes them under a call budget, skips repeats, and logs each
-call as a `SearchAttempt`. The tool returns a one-line summary to the model and the postings as an
-artifact, so ad text never bloats the conversation. API failures (429/5xx/timeouts after three
-backoff attempts, bad credentials, unsupported country) come back as structured errors. The graph
-routes on them instead of raising.
-
-Above 40 postings, skill extraction fans out one `extract_skills` task per batch with `Send`, and the
-results merge through an `operator.add` reducer. Statistics are always computed over the full sample.
+`search_jobs` is a LangChain `@tool` bound with `bind_tools`; the model chooses queries and pages, and the
+node runs them in parallel under a call budget, logging each as a `SearchAttempt`. The tool returns a
+one-line summary to the model and the postings as an artifact, so ad text never bloats the context. API
+failures come back as structured errors that the graph routes on. Skill extraction fans out with `Send`,
+one task per 100 postings. Every LLM call is `with_structured_output(Pydantic)` with `.with_retry()` and
+`.with_fallbacks()`; if both models fail, a rule in `heuristics.py` takes over and the run notes say so.
 
 ## Human-in-the-loop
 
-`check_clarity` (LLM) decides; `route_after_clarity` sends unclear requests to `clarify`, which calls
-`interrupt()` with a typed payload: up to three questions, each with the field it resolves, a
-one-line "why", and suggested options. The checkpoint is saved by `MemorySaver` under the run's
-`thread_id`. The CLI or the web app shows the questions and calls `graph.invoke(Command(resume=answers))`
-on the same `thread_id`. LangGraph restores the state and re-runs `clarify` from the top, and this time
-`interrupt()` returns the answers.
-
-`clarify` deliberately contains no LLM call or side effect, because it is re-executed on resume. The
-answers go back to `check_clarity`, which merges them ("Engineer" + "Software" → "Software Engineer").
-A vague answer ("not sure") gets one sharper follow-up. After two rounds the agent proceeds with stated
-defaults, which are recorded as assumptions.
-
-An optional second pause, `approve_plan`, lets the user approve or edit the search plan before any API
-call. Invalid edits are rejected and the original plan is kept. A LangGraph `InMemoryStore`, keyed by
-user id, remembers an explicitly chosen currency and default country across runs.
+`check_clarity` (LLM) judges the request; `route_after_clarity` sends unclear ones to `clarify`, which
+calls `interrupt()` with 1-3 questions, each with a reason and suggested options. `MemorySaver`
+checkpoints the run under its `thread_id`. The CLI or web app shows the questions and calls
+`invoke(Command(resume=answers))` on the same thread; LangGraph re-runs `clarify`, where `interrupt()`
+now returns the answers. `clarify` has no LLM call or side effect because it re-executes on resume.
+`check_clarity` merges the answers ("Engineer" + "Software" → "Software Engineer"); a vague answer gets
+one follow-up, and after two rounds the agent proceeds with defaults recorded as assumptions. An optional
+second pause lets the user approve or edit the search plan before any API call. A LangGraph Store
+remembers a user's chosen currency across runs.
 
 ## Failure modes (honest)
 
-- **Skills undercount.** Adzuna truncates descriptions to about 500 characters, so skills mentioned
-  later in an ad are missed. Top-skill shares are lower bounds.
-- **Pay often rests on estimates.** Many Adzuna postings carry model-predicted salaries rather than
-  employer-stated pay. The two are kept apart, but when fewer than five employers disclose pay, the band
-  falls back to estimates (labelled as such) or is omitted.
-- **Period inference is heuristic.** A monthly ₹45,000 is detected by magnitude, but weekly rates or
-  odd formats can be misread.
-- **The relevance filter is lexical.** "Data Analyst" keeps "Senior Data Analyst" and drops "Business
-  Analyst", which is usually right. But it also drops genuine matches with unusual titles (for example,
-  "Insights Associate") unless the planner searched that title.
-- **The outlook is not a time-to-hire model.** It uses demand-side signals only (volume, employer
-  breadth, recency, seniority, pay transparency), with no candidate supply. A big metro with many
-  postings can score "Competitive" or "Hard to fill" even when talent is plentiful.
-- **Broadening changes the question.** For "Actuary, Kochi" the second retry widens to Kerala or the
-  whole country. The brief says so in its assumptions, but the figures then describe a wider market.
-- **Live runs not yet rehearsed here.** The build environment could not reach Adzuna, so the code was
-  verified against Adzuna-format fixtures, mocked HTTP and a fake chat model. The live sample briefs
-  must be generated with real keys (`scripts/make_samples.sh`).
+- **Skills undercount.** Adzuna returns ~500 characters per ad, so later-mentioned skills are missed.
+- **Pay often rests on estimates.** Many Adzuna salaries are predicted. They are kept apart, but with
+  fewer than five disclosed salaries the band falls back to labelled estimates or is omitted.
+- **Lexical relevance filter.** It drops genuine matches with unusual titles ("Insights Associate").
+- **The outlook is demand-only.** No candidate-supply data, so a busy metro can read "Hard to fill" even
+  when talent is plentiful.
+- **Broadening changes the question.** "Actuary, Kochi" can widen to all of India; the brief says so, but
+  the figures then describe a wider market.
+- **Pay period inference** can misread weekly or unusual formats.
+- **Development was mostly offline.** My build environment could not reach Adzuna, so the graph was
+  verified with Adzuna-format fixtures, mocked HTTP failures and a fake chat model (67 tests). Live runs
+  depend on free-tier LLM rate limits; calls now time out at 60 s with one retry so a run fails visibly
+  rather than hanging.
 
 ## What's next
 
-Full job descriptions from a second, terms-compliant source to improve skills. Historical snapshots to
-show trends (posting velocity, pay drift). A Postgres checkpointer and store for durable pauses and
-memory. An evaluation set of golden briefs, scored for number traceability and question quality.
-Caching Adzuna responses per query and day to save quota. A supply signal (for example, candidate
-profiles) so the outlook becomes a real demand-versus-supply ratio.
+Full job descriptions from a second, terms-compliant source for better skills. Daily snapshots for trends
+(posting velocity, pay drift). A Postgres checkpointer and store for durable pauses. A golden-brief
+evaluation set scored for number traceability and question quality. Per-query response caching to save
+quota. A supply signal so the outlook becomes a real demand-versus-supply ratio.
