@@ -6,10 +6,9 @@ from langgraph.runtime import Runtime
 
 from .. import heuristics
 from ..config import ScoutContext
-from ..prompts import INTAKE_HUMAN, INTAKE_SYSTEM
 from ..schemas import HiringRequest
 from ..state import ScoutState
-from .common import call_structured, ctx, get_llm
+from .common import ctx
 
 PREFS_NS = "user_prefs"
 
@@ -39,10 +38,11 @@ def intake(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             req = HiringRequest(role="", location="")
             warnings.append("Empty hiring request received.")
         else:
-            req, w = call_structured(get_llm(runtime), HiringRequest, INTAKE_SYSTEM, INTAKE_HUMAN, {"text": text},
-                                     lambda: heuristics.parse_request(text), "intake")
-            if w:
-                warnings.append(w)
+            # a cheap rule-based parse is enough here: check_clarity (LLM) reviews and refines it next,
+            # which saves one model call per run (matters on free-tier rate limits)
+            req = heuristics.parse_request(text)
+            if not req.details and text != f"{req.role}, {req.location}":
+                req.details = f"Original request: {text}"
     for field, value in (state.get("request_overrides") or {}).items():
         if field in ("seniority", "work_mode", "currency") and value:
             setattr(req, field, value.upper() if field == "currency" else value.lower())

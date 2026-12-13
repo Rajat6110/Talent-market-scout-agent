@@ -48,7 +48,7 @@ PROVIDERS: dict[str, dict] = {
     "openai": {"label": "OpenAI GPT", "lc": "openai", "key_env": "OPENAI_API_KEY",
                "model": "gpt-6.2-sol", "fallback": "gpt-6-luna"},
     "gemini": {"label": "Google Gemini", "lc": "google_genai", "key_env": "GOOGLE_API_KEY",
-               "model": "gemini-3.6-flash", "fallback": "gemini-3.5-flash-lite"},
+               "model": "gemini-3.8-flash", "fallback": "gemini-3.5-flash-lite"},
 }
 
 
@@ -101,7 +101,8 @@ MAX_TARGET_POSTINGS = 400
 MIN_RELEVANT_POSTINGS = 20      # below this after dedupe -> broaden
 
 # ---------------------------------------------------------------- analysis
-SKILL_BATCH_SIZE = 40           # postings per skill-extraction LLM call (fanned out with Send)
+SKILL_BATCH_SIZE = 100          # postings per skill-extraction LLM call (fanned out with Send); keeps
+                                # a typical run to 1-2 calls, which matters on free-tier rate limits
 LARGE_SAMPLE_THRESHOLD = 200    # spec edge case: "more than 200 postings"
 MIN_DISCLOSED_FOR_BAND = 5      # fewer disclosed salaries -> no salary band from disclosed pay
 HOURS_PER_YEAR = 2080

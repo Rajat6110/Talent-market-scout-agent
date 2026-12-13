@@ -51,4 +51,5 @@ def call_structured(llm, schema: type[T], system: str, human: str, payload: dict
         return out, None
     except Exception as e:  # noqa: BLE001 - any LLM/parse failure degrades to rules, never crashes
         log.warning("%s: LLM failed (%s); using rule-based fallback", label, e)
-        return fallback(), f"{label}: LLM output unusable ({type(e).__name__}); used rule-based fallback."
+        detail = str(e).replace("\n", " ")[:160]
+        return fallback(), f"{label}: LLM call failed ({type(e).__name__}: {detail}); used rule-based fallback."

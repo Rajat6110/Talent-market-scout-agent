@@ -21,7 +21,7 @@ figure in a brief can be reproduced by re-running `compute_stats` on the saved p
 Every LLM call uses `with_structured_output(PydanticModel)` with `.with_retry()` and
 `.with_fallbacks([cheaper model])`. If both models fail, a deterministic rule in `heuristics.py`
 takes over and the run notes say so, so a malformed response never crashes a run. The same rules
-power a keyless offline mode, used by the 60-test suite.
+power a keyless offline mode, used by the 67-test suite.
 
 Tool calling works as follows. `search_jobs` is a LangChain `@tool` bound with `bind_tools`. The model
 chooses the queries and pages. The node executes them under a call budget, skips repeats, and logs each
@@ -38,7 +38,7 @@ results merge through an `operator.add` reducer. Statistics are always computed 
 `check_clarity` (LLM) decides; `route_after_clarity` sends unclear requests to `clarify`, which calls
 `interrupt()` with a typed payload: up to three questions, each with the field it resolves, a
 one-line "why", and suggested options. The checkpoint is saved by `MemorySaver` under the run's
-`thread_id`. The CLI or Streamlit app shows the questions and calls `graph.invoke(Command(resume=answers))`
+`thread_id`. The CLI or the web app shows the questions and calls `graph.invoke(Command(resume=answers))`
 on the same `thread_id`. LangGraph restores the state and re-runs `clarify` from the top, and this time
 `interrupt()` returns the answers.
 

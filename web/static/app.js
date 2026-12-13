@@ -180,7 +180,7 @@
         <div class="track" role="img" aria-label="Market pressure ${o.score} of 100">
           <span class="z1" style="width:${lo}%"></span><span class="z2" style="width:${hi - lo}%"></span><span class="z3" style="width:${100 - hi}%"></span>
         </div>
-        <div class="marker-wrap"><div class="marker" style="left:0%"></div></div>
+        <div class="marker-wrap"><div class="marker" style="left:${pos}%"></div></div>
         <div class="scale"><span>Favourable</span><span>Market pressure <b>${o.score}</b> of 100</span><span>Hard to fill</span></div>
       </div>
       <p class="summary">${esc(b.summary)}</p>
@@ -189,6 +189,7 @@
         <div><p class="k">Advertise as</p><p class="v small">${esc(rec.job_title)}</p></div>
         <div><p class="k">Salary band, middle 50%</p><p class="v small">${esc(band)}</p><p class="fnote">${esc(bandNote)}</p></div>
       </div>
+      ${problemsHtml(n)}
       ${demo ? `<div class="demo-note">Demo data: these figures come from synthetic sample postings, not live Adzuna data.</div>` : ""}
       <div class="tabs" role="tablist">
         ${["Insights", "Sources", "Run notes", "Full brief", "JSON"].map((t, i) =>
@@ -204,7 +205,6 @@
         <button class="ghost" id="dl-json">Download JSON</button>
       </div>`;
     briefEl.hidden = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => { $(".marker", briefEl).style.left = pos + "%"; }));
     briefEl.querySelectorAll(".tabs button").forEach((btn) => btn.addEventListener("click", () => {
       briefEl.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === btn)));
       briefEl.querySelectorAll(".tabpanel").forEach((p) => { p.hidden = p.dataset.panel !== btn.dataset.tab; });
@@ -212,7 +212,15 @@
     const slug = `${b.request.role}_${b.request.location}`.toLowerCase().replace(/[^a-z0-9]+/g, "_");
     $("#dl-md").addEventListener("click", () => download(`brief_${slug}.md`, markdown, "text/markdown"));
     $("#dl-json").addEventListener("click", () => download(`brief_${slug}.json`, JSON.stringify(b, null, 2), "application/json"));
-    briefEl.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    briefEl.scrollIntoView({ block: "start" });
+  }
+
+  function problemsHtml(n) {
+    const bad = n.warnings.filter((w) => /LLM call failed|Jobs API|credentials|unavailable/i.test(w));
+    if (!bad.length) return "";
+    return `<div class="problem-note"><b>Some steps did not work as intended, so parts of this brief use simple rules or partial data.</b>
+      <ul>${bad.slice(0, 4).map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
+      Check the API keys and the model name on the server, then run again.</div>`;
   }
 
   function insightsHtml(b) {

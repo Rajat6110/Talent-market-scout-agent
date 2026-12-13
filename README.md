@@ -73,10 +73,10 @@ Keys (all free or pay-as-you-go):
   |---|---|---|
   | Anthropic | `ANTHROPIC_API_KEY` | `claude-sonnet-5-5` / `claude-haiku-5-5` |
   | OpenAI | `OPENAI_API_KEY` | `gpt-6.2-sol` / `gpt-6-luna` |
-  | Google Gemini | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) | `gemini-3.6-flash` / `gemini-3.5-flash-lite` |
+  | Google Gemini | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) | `gemini-3.8-flash` / `gemini-3.5-flash-lite` |
 
   Override any model with `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `GEMINI_MODEL` (and `*_FALLBACK_MODEL`).
-  The CLI takes `--provider`, and the Streamlit sidebar has a provider picker.
+  The CLI takes `--provider`, and the web page has a model picker.
 - Optional LangSmith tracing: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`.
 
 ## Run
@@ -86,8 +86,7 @@ python cli.py "Data Analyst, Bangalore"                       # clear request, n
 python cli.py "Data Analyst, Bangalore" --provider gemini     # pick the LLM provider
 python cli.py "Engineer, Texas" --out runs/engineer_texas     # pauses, asks, resumes; saves brief.json/.md/questions.md
 python cli.py "Nurse, Ohio" --approve-plan                    # second pause: approve/edit the search plan
-uvicorn web.server:app --reload                               # web app (FastAPI + custom page) -> http://localhost:8000
-streamlit run app.py                                          # alternative Streamlit UI
+uvicorn web.server:app --reload                               # web app -> http://localhost:8000
 ```
 
 No keys yet? Add `--offline` (or set `SCOUT_OFFLINE=1`). The agent then runs on bundled **synthetic**
@@ -103,7 +102,7 @@ python scripts/adzuna_smoke.py        # Phase-0 check: prints 50 real "data anal
 ## Tests
 
 ```bash
-pytest -q        # 60 tests, no keys or network needed
+pytest -q        # 67 tests, no keys or network needed
 ```
 
 Tests use saved Adzuna-format JSON, an `httpx.MockTransport` for API failures, a scripted LLM, and a
@@ -112,8 +111,7 @@ with_fallbacks` path. There is one test per edge case: >200 postings (Send batch
 (broadens twice, then continues), zero postings, vague request, vague answer (one follow-up, then
 defaults), hourly pay normalisation, no salary data, Adzuna-predicted salaries kept apart, 429/5xx/
 timeouts (backoff, then a structured error), auth failure (no pointless broadening), malformed LLM
-output (fallback), an LLM that invents numbers (rejected and repaired), and both UI pauses
-(Streamlit `AppTest`).
+output (fallback), an LLM that invents numbers (rejected and repaired), and both pauses through the web API.
 
 ## What the brief contains
 
@@ -174,7 +172,7 @@ src/scout/
   render.py      MarketBrief → Markdown
   runner.py      start / resume helpers (thread_id, Command(resume=...))
   data/          synthetic Adzuna-shaped fixtures for tests and the offline demo
-web/             FastAPI app + custom page   app.py  Streamlit UI   cli.py  terminal runner
+web/             FastAPI app + custom page      cli.py  terminal runner
 tests/           pytest suite      scripts/ smoke test, fixture generator/recorder, rehearsal sweep
 samples/         sample briefs     docs/    write-up, graph
 ```
@@ -199,8 +197,8 @@ Web Service → this repo → Docker. Add `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` and 
 variables. Without keys it opens in demo mode. Without Docker, use the start command
 `uvicorn web.server:app --host 0.0.0.0 --port $PORT`.
 
-**Streamlit (alternative).** On share.streamlit.io, create an app from this repo with `app.py`, then paste
-`.streamlit/secrets.toml.example` with real keys into Secrets.
+**GitHub Codespaces.** The dev container installs the requirements and starts the web app on port 8000.
+Add your keys as Codespaces secrets (GitHub → Settings → Codespaces → Secrets) or in a `.env` file.
 
 ## Known limitations
 
