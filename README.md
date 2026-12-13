@@ -66,15 +66,24 @@ cp .env.example .env      # then fill in the keys
 Keys (all free or pay-as-you-go):
 
 - `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` from <https://developer.adzuna.com/>
-- `ANTHROPIC_API_KEY` for the default model (`LLM_MODEL=anthropic:claude-sonnet-5-5`, fallback `anthropic:claude-haiku-5-5`).
-  Any LangChain provider works: set `LLM_MODEL=openai:<model>` or `google_genai:<model>` and install
-  `langchain-openai` or `langchain-google-genai`.
+- **One LLM key, from any of three providers.** Set `LLM_PROVIDER` to `anthropic`, `openai` or `gemini`
+  (or leave it as `auto` to use the first provider whose key is set), and fill in the matching key:
+
+  | Provider | Key | Default model / fallback |
+  |---|---|---|
+  | Anthropic | `ANTHROPIC_API_KEY` | `claude-sonnet-5-5` / `claude-haiku-5-5` |
+  | OpenAI | `OPENAI_API_KEY` | `gpt-6.2-sol` / `gpt-6-luna` |
+  | Google Gemini | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) | `gemini-3.6-flash` / `gemini-3.5-flash-lite` |
+
+  Override any model with `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `GEMINI_MODEL` (and `*_FALLBACK_MODEL`).
+  The CLI takes `--provider`, and the Streamlit sidebar has a provider picker.
 - Optional LangSmith tracing: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`.
 
 ## Run
 
 ```bash
 python cli.py "Data Analyst, Bangalore"                       # clear request, no pause
+python cli.py "Data Analyst, Bangalore" --provider gemini     # pick the LLM provider
 python cli.py "Engineer, Texas" --out runs/engineer_texas     # pauses, asks, resumes; saves brief.json/.md/questions.md
 python cli.py "Nurse, Ohio" --approve-plan                    # second pause: approve/edit the search plan
 streamlit run app.py                                          # web UI that handles both pauses
@@ -172,7 +181,7 @@ samples/         sample briefs     docs/    write-up, graph
 ## Deploy (Streamlit Community Cloud)
 
 1. Go to <https://share.streamlit.io>, choose **Create app**, pick this repo, branch `main`, file `app.py`.
-2. Under **Advanced settings → Secrets**, paste the contents of `.streamlit/secrets.toml.example` with real keys.
+2. Under **Advanced settings → Secrets**, paste the contents of `.streamlit/secrets.toml.example` with the Adzuna keys and at least one LLM key.
 3. Deploy. Without secrets the app still opens in clearly labelled demo mode.
 
 ## Known limitations

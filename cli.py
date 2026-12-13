@@ -24,6 +24,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Talent Market Scout Agent")
     ap.add_argument("request", help='Hiring request, e.g. "Data Analyst, Bangalore"')
     ap.add_argument("--offline", action="store_true", help="Use bundled synthetic fixtures + scripted LLM (no keys)")
+    ap.add_argument("--provider", choices=["anthropic", "openai", "gemini"],
+                    help="LLM provider (default: LLM_PROVIDER env, else the first provider with a key)")
     ap.add_argument("--approve-plan", action="store_true", help="Pause to approve/edit the search plan before fetching")
     ap.add_argument("--user", default=os.getenv("USER", "cli-user"), help="User id for remembered preferences")
     ap.add_argument("--answers", nargs="*", help="Pre-supplied answers to clarifying questions, in order (skips prompts)")
@@ -41,19 +43,21 @@ def main(argv: list[str] | None = None) -> int:
         problems = []
         if not all(config.adzuna_credentials()):
             problems.append("ADZUNA_APP_ID / ADZUNA_APP_KEY are not set")
-        if key := missing_llm_key(config.LLM_MODEL):
-            problems.append(f"{key} is not set (LLM_MODEL={config.LLM_MODEL})")
+        if key := missing_llm_key(args.provider):
+            problems.append(f"{key} is not set (provider: {config.llm_settings(args.provider).provider}; "
+                            f"use --provider anthropic|openai|gemini with the matching key)")
         if problems:
             print("Cannot run live: " + "; ".join(problems) + ".\nAdd them to .env, or run with --offline for the demo mode.")
             return 2
 
     ctx = config.ScoutContext(user_id=args.user, require_plan_approval=args.approve_plan,
-                              llm=default_llm(), jobs=default_jobs_client())
+                              llm=default_llm(args.provider), jobs=default_jobs_client())
     graph = build_graph()
     preset = list(args.answers or [])
     asked: list[dict] = []
 
-    print(f"\n▶ Request: {args.request}\n")
+    model = "scripted rules (offline)" if config.offline_mode() else config.llm_settings(args.provider).model
+    print(f"\n▶ Request: {args.request}   (model: {model})\n")
     res = runner.start(graph, args.request, ctx)
     while res.paused:
         payload = res.interrupt

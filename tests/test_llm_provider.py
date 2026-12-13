@@ -65,3 +65,32 @@ def test_tool_calling_model_drives_fetch(graph, make_ctx):
     r = runner.start(graph, "Data Analyst, Bangalore", make_ctx(llm=Hybrid()))
     first = [a for a in r.brief.run_notes.search_attempts if a.round == 0]
     assert len(first) == 1 and first[0].what == "data analyst" and first[0].results == 50
+
+
+def test_provider_selection(monkeypatch):
+    from scout import config
+    from scout.llm import missing_llm_key
+    for k in ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY", "LLM_PROVIDER", "OPENAI_MODEL"]:
+        monkeypatch.delenv(k, raising=False)
+    assert config.llm_settings().provider == "anthropic" and missing_llm_key() == "ANTHROPIC_API_KEY"
+    monkeypatch.setenv("OPENAI_API_KEY", "x")
+    assert config.llm_settings().provider == "openai"            # auto picks the provider with a key
+    assert config.llm_settings("gemini").model.startswith("google_genai:")
+    assert missing_llm_key("gemini") == "GOOGLE_API_KEY"
+    monkeypatch.setenv("GEMINI_API_KEY", "y")
+    assert missing_llm_key("gemini") is None                     # GEMINI_API_KEY accepted too
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    assert config.llm_settings().provider == "gemini"
+    monkeypatch.setenv("OPENAI_MODEL", "my-model")
+    assert config.llm_settings("openai").model == "openai:my-model"
+    assert config.providers_with_keys() == ["openai", "gemini"]
+
+
+def test_each_provider_builds_a_chat_model(monkeypatch):
+    """init_chat_model can construct all three providers (no network call is made)."""
+    from scout.llm import LLMProvider
+    for k, v in {"ANTHROPIC_API_KEY": "a", "OPENAI_API_KEY": "o", "GOOGLE_API_KEY": "g"}.items():
+        monkeypatch.setenv(k, v)
+    for p in ["anthropic", "openai", "gemini"]:
+        llm = LLMProvider.from_env(p)
+        assert llm.primary is not None and llm.fallback is not None

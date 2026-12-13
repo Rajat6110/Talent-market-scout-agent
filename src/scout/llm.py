@@ -30,13 +30,10 @@ from .schemas import (
     SkillBatch,
 )
 
-_PROVIDER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "google_genai": "GOOGLE_API_KEY"}
-
-
-def missing_llm_key(model: str) -> str | None:
-    provider = model.split(":", 1)[0] if ":" in model else "anthropic"
-    env = _PROVIDER_KEYS.get(provider)
-    return env if env and not os.getenv(env) else None
+def missing_llm_key(provider: str | None = None) -> str | None:
+    """Name of the missing API-key env var for the chosen provider, or None if it is set."""
+    s = config.llm_settings(provider)
+    return None if s.has_key else s.key_env
 
 
 class LLMProvider:
@@ -46,12 +43,16 @@ class LLMProvider:
         self.primary, self.fallback, self.name = primary, fallback, name
 
     @classmethod
-    def from_env(cls, model: str = config.LLM_MODEL, fallback: str | None = config.LLM_FALLBACK_MODEL) -> "LLMProvider":
+    def from_env(cls, provider: str | None = None) -> "LLMProvider":
+        """Build the chosen provider's main + fallback models (anthropic, openai or gemini)."""
         from langchain.chat_models import init_chat_model
 
-        primary = init_chat_model(model, temperature=config.LLM_TEMPERATURE)
-        backup = init_chat_model(fallback, temperature=config.LLM_TEMPERATURE) if fallback and fallback != model else None
-        return cls(primary, backup, name=model + (f" (fallback {fallback})" if backup else ""))
+        s = config.llm_settings(provider)
+        if s.provider == "gemini" and not os.getenv("GOOGLE_API_KEY") and os.getenv("GEMINI_API_KEY"):
+            os.environ["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]
+        primary = init_chat_model(s.model, temperature=config.LLM_TEMPERATURE)
+        backup = init_chat_model(s.fallback, temperature=config.LLM_TEMPERATURE) if s.fallback and s.fallback != s.model else None
+        return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
 
     def structured(self, schema: type) -> Runnable:
         chain = self.primary.with_structured_output(schema).with_retry(stop_after_attempt=2)
@@ -170,9 +171,14 @@ class ScriptedLLM:
 _default: Any = None
 
 
-def default_llm():
-    """Scripted LLM in offline mode, otherwise the configured provider (built once)."""
+def default_llm(provider: str | None = None):
+    """Scripted LLM in offline mode, otherwise the chosen provider (built once per provider)."""
     global _default
-    if _default is None:
-        _default = ScriptedLLM() if config.offline_mode() else LLMProvider.from_env()
-    return _default
+    if config.offline_mode():
+        return ScriptedLLM()
+    key = config.llm_settings(provider).provider
+    if not isinstance(_default, dict):
+        _default = {}
+    if key not in _default:
+        _default[key] = LLMProvider.from_env(key)
+    return _default[key]

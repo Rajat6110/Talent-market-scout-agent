@@ -99,25 +99,25 @@ def get_graph():
     return build_graph()  # one checkpointer + store shared by all sessions of this server
 
 
-def live_status() -> tuple[bool, list[str]]:
+def live_status(provider: str) -> tuple[bool, list[str]]:
     problems = []
     if not all(config.adzuna_credentials()):
         problems.append("Adzuna keys")
-    if missing_llm_key(config.LLM_MODEL):
-        problems.append(missing_llm_key(config.LLM_MODEL))
+    if missing := missing_llm_key(provider):
+        problems.append(missing)
     return not problems, problems
 
 
 @st.cache_resource
-def live_llm():
-    return LLMProvider.from_env()
+def live_llm(provider: str):
+    return LLMProvider.from_env(provider)
 
 
-def make_context(mode: str, approve: bool) -> config.ScoutContext:
+def make_context(mode: str, approve: bool, provider: str = "anthropic") -> config.ScoutContext:
     if mode == "live":
         app_id, app_key = config.adzuna_credentials()
         return config.ScoutContext(user_id=st.session_state.user_id, require_plan_approval=approve,
-                                   llm=live_llm(), jobs=AdzunaClient(app_id, app_key))
+                                   llm=live_llm(provider), jobs=AdzunaClient(app_id, app_key))
     return config.ScoutContext(user_id=st.session_state.user_id, require_plan_approval=approve,
                                llm=ScriptedLLM(), jobs=FixtureJobsClient())
 
@@ -128,9 +128,14 @@ ss.setdefault("result", None)
 ss.setdefault("request_text", "")
 
 # ------------------------------------------------------------------ sidebar
-live_ok, missing = live_status()
 with st.sidebar:
     st.subheader("Settings")
+    keyed = config.providers_with_keys()
+    names = list(config.PROVIDERS)
+    default_p = config.llm_settings().provider
+    provider = st.selectbox("LLM provider", names, index=names.index(default_p),
+                            format_func=lambda p: config.PROVIDERS[p]["label"] + ("" if p in keyed else " (no key set)"))
+    live_ok, missing = live_status(provider)
     mode = st.radio("Data and model", ["live", "demo"], index=0 if live_ok else 1,
                     format_func=lambda m: "Live: Adzuna + LLM" if m == "live" else "Demo: sample data, rule-based model",
                     disabled=not live_ok)
@@ -139,7 +144,7 @@ with st.sidebar:
                    "Demo mode uses synthetic sample postings, so its figures are illustrative only.")
     approve = st.toggle("Let me review the search plan before fetching", value=False)
     ss.user_id = st.text_input("Your user id (remembers your currency)", ss.user_id)
-    st.caption(f"Model: {config.LLM_MODEL if mode == 'live' else 'scripted rules'}")
+    st.caption(f"Model: {config.llm_settings(provider).model if mode == 'live' else 'scripted rules (demo)'}")
 
 # ------------------------------------------------------------------ header + form
 st.markdown(f"""<div class="scout-head">{CONTOURS}
@@ -165,10 +170,10 @@ if go:
     else:
         extras = [x for x in [seniority and f"{seniority} level", work_mode, currency and f"pay in {currency}"] if x]
         request = text.strip() + (f" ({', '.join(extras)})" if extras else "")
-        ss.ctx_args = (mode, approve)
+        ss.ctx_args = (mode, approve, provider)
         ss.request_text = request
         with st.status("Reading the market…", expanded=False) as s:
-            ss.result = runner.start(get_graph(), request, make_context(mode, approve))
+            ss.result = runner.start(get_graph(), request, make_context(mode, approve, provider))
             s.update(label="Paused for your input" if ss.result.paused else "Brief ready", state="complete")
 
 res = ss.result

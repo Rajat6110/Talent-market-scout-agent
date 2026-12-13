@@ -2,12 +2,11 @@ langgraph>=1.0
 langchain>=1.0
 langchain-core>=1.0
 langchain-anthropic>=1.0
+langchain-openai>=1.0
+langchain-google-genai>=3.0
 pydantic>=2.7
 httpx>=0.27
 tenacity>=8.2
 python-dotenv>=1.0
 streamlit>=1.40
 pytest>=8.0
-# Optional, only if you switch LLM_MODEL to another provider:
-# langchain-openai>=1.0        # LLM_MODEL=openai:...
-# langchain-google-genai>=3.0  # LLM_MODEL=google_genai:...

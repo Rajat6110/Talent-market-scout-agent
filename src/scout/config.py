@@ -35,9 +35,50 @@ def offline_mode() -> bool:
     return _bool("SCOUT_OFFLINE", False)
 
 
-LLM_MODEL = os.getenv("LLM_MODEL", "anthropic:claude-sonnet-5-5")
-LLM_FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", "anthropic:claude-haiku-5-5")
 LLM_TEMPERATURE = 0.0
+
+# Supported LLM providers. Pick one with LLM_PROVIDER (anthropic | openai | gemini | auto).
+# "auto" uses the first provider whose API key is set. Each provider's main and fallback
+# model can be overridden with <PREFIX>_MODEL / <PREFIX>_FALLBACK_MODEL, e.g. OPENAI_MODEL.
+PROVIDERS: dict[str, dict] = {
+    "anthropic": {"label": "Anthropic Claude", "lc": "anthropic", "key_env": "ANTHROPIC_API_KEY",
+                  "model": "claude-sonnet-5-5", "fallback": "claude-haiku-5-5"},
+    "openai": {"label": "OpenAI GPT", "lc": "openai", "key_env": "OPENAI_API_KEY",
+               "model": "gpt-6.2-sol", "fallback": "gpt-6-luna"},
+    "gemini": {"label": "Google Gemini", "lc": "google_genai", "key_env": "GOOGLE_API_KEY",
+               "model": "gemini-3.6-flash", "fallback": "gemini-3.5-flash-lite"},
+}
+
+
+@dataclass
+class LLMSettings:
+    provider: str
+    model: str            # LangChain "provider:model" string
+    fallback: str | None
+    key_env: str
+
+    @property
+    def has_key(self) -> bool:
+        return bool(os.getenv(self.key_env) or (self.provider == "gemini" and os.getenv("GEMINI_API_KEY")))
+
+
+def providers_with_keys() -> list[str]:
+    return [p for p in PROVIDERS if llm_settings(p).has_key]
+
+
+def llm_settings(provider: str | None = None) -> LLMSettings:
+    """Resolve the provider and models from an explicit choice or the environment."""
+    choice = (provider or os.getenv("LLM_PROVIDER") or "auto").strip().lower()
+    if choice == "google":
+        choice = "gemini"
+    if choice not in PROVIDERS:
+        choice = next((p for p in PROVIDERS if os.getenv(PROVIDERS[p]["key_env"])
+                       or (p == "gemini" and os.getenv("GEMINI_API_KEY"))), "anthropic")
+    spec = PROVIDERS[choice]
+    prefix = choice.upper()
+    model = os.getenv(f"{prefix}_MODEL", spec["model"])
+    fallback = os.getenv(f"{prefix}_FALLBACK_MODEL", spec["fallback"])
+    return LLMSettings(choice, f"{spec['lc']}:{model}", f"{spec['lc']}:{fallback}" if fallback else None, spec["key_env"])
 
 
 # ---------------------------------------------------------------- graph limits
