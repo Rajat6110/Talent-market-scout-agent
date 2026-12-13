@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Talent Market Scout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="head">
+    <svg class="contours" viewBox="0 0 560 260" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">
+      <path d="M40 210 C120 150 180 190 250 140 S390 60 520 90" opacity=".35"/>
+      <path d="M60 230 C140 175 200 215 270 165 S400 90 540 118" opacity=".3"/>
+      <path d="M20 185 C100 125 170 160 235 115 S380 30 500 62" opacity=".4"/>
+      <path d="M90 250 C170 200 230 240 300 190 S420 120 560 146" opacity=".22"/>
+      <path d="M0 160 C80 100 150 130 215 90 S370 0 480 34" opacity=".45"/>
+      <ellipse cx="420" cy="120" rx="46" ry="24" opacity=".5"/><ellipse cx="420" cy="120" rx="24" ry="11" opacity=".6"/>
+      <circle cx="420" cy="120" r="3" fill="currentColor" stroke="none"/>
+    </svg>
+    <div class="wrap">
+      <h1>Talent Market Scout</h1>
+      <p class="lede">Name a role and a place. The agent asks about anything unclear, reads the live job postings,
+        and writes a market brief where every number points back to the postings behind it.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form id="request-form" class="panel request" autocomplete="off">
+      <label for="request" class="field-label">Hiring request</label>
+      <div class="request-row">
+        <input id="request" name="request" type="text" required maxlength="300"
+               placeholder="Data Analyst, Bangalore   or   Engineer, Texas">
+        <button type="submit" class="primary" id="go">Scout the market</button>
+      </div>
+      <div class="options">
+        <fieldset class="seg" aria-label="Data and model">
+          <label><input type="radio" name="mode" value="live"> Live data</label>
+          <label><input type="radio" name="mode" value="demo" checked> Demo data</label>
+        </fieldset>
+        <label class="inline">Model
+          <select id="provider"></select>
+        </label>
+        <label class="inline check"><input type="checkbox" id="approve"> Review the search plan before fetching</label>
+      </div>
+      <details class="more">
+        <summary>Optional details</summary>
+        <div class="more-grid">
+          <label>Seniority<select id="seniority"><option value="">Any</option><option>junior</option><option>mid</option><option>senior</option><option>lead</option></select></label>
+          <label>Work mode<select id="workmode"><option value="">Any</option><option>onsite</option><option>hybrid</option><option>remote</option></select></label>
+          <label>Report pay in<select id="currency"><option value="">Local currency</option><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option><option>SGD</option></select></label>
+        </div>
+      </details>
+      <p id="mode-note" class="note"></p>
+    </form>
+
+    <ol class="steps" id="steps" aria-label="Progress">
+      <li data-step="request">Request</li>
+      <li data-step="questions">Questions</li>
+      <li data-step="plan">Search plan</li>
+      <li data-step="brief">Brief</li>
+    </ol>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="pause" class="panel pause" hidden></section>
+    <section id="brief" hidden></section>
+  </main>
+
+  <footer class="wrap foot">Built with LangGraph. Figures are computed from the postings; the model only writes the words.</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ui = ["streamlit>=1.40"]
+ui = ["fastapi>=0.110", "uvicorn>=0.29", "streamlit>=1.40"]
 dev = ["pytest>=8.0"]
 
 [tool.setuptools.packages.find]
@@ -25,4 +25,4 @@ scout = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]

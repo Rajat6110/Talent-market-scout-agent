@@ -86,7 +86,8 @@ python cli.py "Data Analyst, Bangalore"                       # clear request, n
 python cli.py "Data Analyst, Bangalore" --provider gemini     # pick the LLM provider
 python cli.py "Engineer, Texas" --out runs/engineer_texas     # pauses, asks, resumes; saves brief.json/.md/questions.md
 python cli.py "Nurse, Ohio" --approve-plan                    # second pause: approve/edit the search plan
-streamlit run app.py                                          # web UI that handles both pauses
+uvicorn web.server:app --reload                               # web app (FastAPI + custom page) -> http://localhost:8000
+streamlit run app.py                                          # alternative Streamlit UI
 ```
 
 No keys yet? Add `--offline` (or set `SCOUT_OFFLINE=1`). The agent then runs on bundled **synthetic**
@@ -173,16 +174,33 @@ src/scout/
   render.py      MarketBrief → Markdown
   runner.py      start / resume helpers (thread_id, Command(resume=...))
   data/          synthetic Adzuna-shaped fixtures for tests and the offline demo
-app.py           Streamlit UI      cli.py   terminal runner
+web/             FastAPI app + custom page   app.py  Streamlit UI   cli.py  terminal runner
 tests/           pytest suite      scripts/ smoke test, fixture generator/recorder, rehearsal sweep
 samples/         sample briefs     docs/    write-up, graph
 ```
 
-## Deploy (Streamlit Community Cloud)
+## Web app
 
-1. Go to <https://share.streamlit.io>, choose **Create app**, pick this repo, branch `main`, file `app.py`.
-2. Under **Advanced settings → Secrets**, paste the contents of `.streamlit/secrets.toml.example` with the Adzuna keys and at least one LLM key.
-3. Deploy. Without secrets the app still opens in clearly labelled demo mode.
+`web/server.py` is a small FastAPI backend; `web/static/` is a hand-built page (HTML, CSS, plain JS,
+no build step). The page walks through request → questions → search plan → brief, shows the hiring
+outlook as a market-pressure gauge, lists every insight with its confidence and posting ids, and offers
+Markdown/JSON downloads. API:
+
+| Endpoint | Does |
+|---|---|
+| `GET /api/config` | Providers, which keys are present, whether live mode is possible |
+| `POST /api/runs` | Start a run: returns the brief, or a pause (`needs_input` with the questions or the plan) |
+| `POST /api/runs/{thread_id}/resume` | Answer the pause on the same thread (`Command(resume=...)`) |
+
+## Deploy
+
+**Web app (Render, Railway, Fly.io, or any Docker host).** The repo has a `Dockerfile`. On Render: New →
+Web Service → this repo → Docker. Add `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` and one LLM key as environment
+variables. Without keys it opens in demo mode. Without Docker, use the start command
+`uvicorn web.server:app --host 0.0.0.0 --port $PORT`.
+
+**Streamlit (alternative).** On share.streamlit.io, create an app from this repo with `app.py`, then paste
+`.streamlit/secrets.toml.example` with real keys into Secrets.
 
 ## Known limitations
 
