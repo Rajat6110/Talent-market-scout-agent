@@ -134,3 +134,23 @@ def test_gemini_gets_low_thinking_and_short_timeout(monkeypatch):
     llm = LLMProvider.from_env("gemini")
     assert llm.primary.reasoning_effort == config.GEMINI_THINKING_LEVEL
     assert llm.primary.timeout == config.LLM_TIMEOUT_S and llm.primary.max_retries == 0
+
+
+class BusyOnceChat(FakeToolChat):
+    """First call: 503 high demand; then answers normally."""
+
+    def _generate(self, messages, stop=None, run_manager=None, **kw):
+        if self.seen == 0:
+            self.seen += 1
+            raise RuntimeError("503 UNAVAILABLE. This model is currently experiencing high demand.")
+        return super()._generate(messages, stop, run_manager, **kw)
+
+
+def test_busy_503_gets_one_quick_retry(monkeypatch):
+    from scout import config
+
+    monkeypatch.setattr(config, "LLM_BUSY_RETRY_WAIT_S", 0)
+    primary = BusyOnceChat(queue=[("BroadenPlan", {"extra_title_variants": ["BI Analyst"], "wider_location": "Karnataka"})])
+    llm = LLMProvider(primary, None)
+    assert llm.structured(BroadenPlan).invoke("x").wider_location == "Karnataka"
+    assert primary.seen == 2 and not llm.dead

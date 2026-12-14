@@ -170,7 +170,7 @@ class AdzunaClient:
         except httpx.HTTPStatusError as e:
             code = e.response.status_code
             fatal = code in (401, 403)
-            msg = "Adzuna rejected the credentials (check ADZUNA_APP_ID / ADZUNA_APP_KEY)" if fatal else f"HTTP {code}"
+            msg = "Adzuna rejected the credentials (check the app ID and app key: the ID is short, the key is long, and they are easy to swap)" if fatal else f"HTTP {code}"
             return JobsResult(error=msg, fatal=fatal)
         except (ValueError, httpx.HTTPError) as e:
             return JobsResult(error=self._scrub(f"Jobs API error: {e}"))

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from typing import Any, Sequence
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
@@ -35,6 +36,14 @@ def missing_llm_key(provider: str | None = None) -> str | None:
     """Name of the missing API-key env var for the chosen provider, or None if it is set."""
     s = config.llm_settings(provider)
     return None if s.has_key else s.key_env
+
+
+_BUSY = re.compile(r"\b(503|529)\b|UNAVAILABLE|overloaded|high demand", re.I)
+
+
+def _is_busy(e: Exception) -> bool:
+    """A transient 'server busy' answer (not a timeout, quota or auth error): worth one quick retry."""
+    return bool(_BUSY.search(f"{type(e).__name__} {e}"))
 
 
 class LLMProvider:
@@ -96,13 +105,19 @@ class LLMProvider:
             for which, chain in chains:
                 if which in self.dead:
                     continue
-                try:
-                    return chain.invoke(inp)
-                except ValueError as e:          # malformed output: already retried once; try the next model
-                    last = e
-                except Exception as e:  # noqa: BLE001 - timeout, rate limit, auth, model not found
-                    self.dead.add(which)         # don't wait on this model again in this run
-                    last = e
+                for attempt in (1, 2):
+                    try:
+                        return chain.invoke(inp)
+                    except ValueError as e:      # malformed output: already retried once; try the next model
+                        last = e
+                        break
+                    except Exception as e:  # noqa: BLE001 - timeout, rate limit, auth, model not found
+                        last = e
+                        if attempt == 1 and _is_busy(e):
+                            time.sleep(config.LLM_BUSY_RETRY_WAIT_S)   # "model overloaded": one short wait
+                            continue
+                        self.dead.add(which)     # don't wait on this model again in this run
+                        break
             raise last or RuntimeError("LLM unavailable for the rest of this run (earlier calls failed)")
 
         return RunnableLambda(run)

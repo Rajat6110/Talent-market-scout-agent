@@ -37,6 +37,7 @@ def offline_mode() -> bool:
 
 LLM_TEMPERATURE = 0.0
 LLM_TIMEOUT_S = 30          # per LLM request; a hung or rate-limited call fails fast and falls back
+LLM_BUSY_RETRY_WAIT_S = 2.0  # one short wait-and-retry when a model answers 503 "busy"/"overloaded"
 LLM_MAX_RETRIES = 0         # no hidden SDK retries: a slow model is skipped, not waited on again
 GEMINI_THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "low")   # Gemini 3 defaults to long thinking
 

@@ -82,6 +82,8 @@
     } else if (!keysComplete()) {
       note = "Live data needs an Adzuna app ID and key and a key for the chosen model. Add them under 'Use your own keys'.";
       $("#keys-box").open = true;
+    } else if ($("#k-adzuna-id").value.trim().length > $("#k-adzuna-key").value.trim().length && $("#k-adzuna-key").value.trim()) {
+      note = "The Adzuna app ID and app key look swapped: the ID is the short one (about 8 characters), the key is the long one.";
     } else if (prov) note = `Live: Adzuna postings, ${String(prov.model).replace(/^[a-z_]+:/, "")}.`;
     $("#mode-note").textContent = note;
     $("#provider").disabled = mode === "demo";
