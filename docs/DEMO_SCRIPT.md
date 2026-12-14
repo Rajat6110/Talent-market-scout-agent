@@ -18,8 +18,9 @@ real Adzuna postings.
   by `MemorySaver`.
 - Show the progress list: plan, tool calls, coverage check, batches, brief.
 
-**1:45 – The brief (30 s).** Outlook gauge, insights with confidence tags and posting counts, "Show
-posting ids", the salary band, Run notes (questions, search attempts, assumptions).
+**1:45 – The brief (30 s).** The hiring outlook and its scale; open roles, typical pay and the title to
+advertise; the skill bars; "What we found" (headline, advice, evidence, confidence tag, "Show the postings
+behind this"); then Run notes (questions, search attempts, assumptions).
 
 **2:15 – Key decisions (30 s).**
 - LLM for judgement, Python for numbers. Open `nodes/brief.py::validate_draft`: a number that is not in
