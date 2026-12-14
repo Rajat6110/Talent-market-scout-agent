@@ -62,6 +62,26 @@
     loadKeys(); updateNote();
   });
 
+  // ---------- long-term memory: what the LangGraph Store remembers for this browser's user id
+  const COUNTRY = { in: "India", gb: "United Kingdom", us: "United States", ca: "Canada", au: "Australia", de: "Germany",
+    fr: "France", nl: "Netherlands", sg: "Singapore", nz: "New Zealand", za: "South Africa", br: "Brazil", it: "Italy",
+    es: "Spain", pl: "Poland", at: "Austria", be: "Belgium", ch: "Switzerland", mx: "Mexico" };
+  async function loadMemory() {
+    const el = $("#memory-note");
+    try {
+      const { prefs } = await api(`/api/prefs/${encodeURIComponent(userId)}`);
+      const bits = [];
+      if (prefs.currency) bits.push(`pay in ${prefs.currency}`);
+      if (prefs.country_code) bits.push(`default country ${COUNTRY[prefs.country_code] || prefs.country_code.toUpperCase()}`);
+      if (!bits.length) { el.hidden = true; return; }
+      el.innerHTML = `Remembered from your earlier runs: ${esc(bits.join(", "))}. <button type="button" class="linkish" id="forget-prefs">Forget</button>`;
+      el.hidden = false;
+      $("#forget-prefs").addEventListener("click", async () => {
+        await fetch(`/api/prefs/${encodeURIComponent(userId)}`, { method: "DELETE" }); loadMemory();
+      });
+    } catch { el.hidden = true; }
+  }
+
   // ---------- config: providers and live/demo availability
   async function loadConfig() {
     cfg = await api("/api/config");
@@ -141,6 +161,7 @@
     setSteps("brief", [...(sawQuestions ? [] : ["questions"]), ...($("#approve").checked ? [] : ["plan"])]);
     setStatus("");
     renderBrief(data.brief, data.markdown);
+    loadMemory();
   }
 
   // ---------- pause 1: clarifying questions
@@ -229,6 +250,7 @@
         <div><p class="k">Advertise as</p><p class="v small">${esc(rec.job_title)}</p></div>
         <div><p class="k">Salary band, middle 50%</p><p class="v small">${esc(band)}</p><p class="fnote">${esc(bandNote)}</p></div>
       </div>
+      ${skillsStrip(b)}
       ${problemsHtml(n)}
       ${demo ? `<div class="demo-note">Demo data: these figures come from synthetic sample postings, not live Adzuna data.</div>` : ""}
       <div class="tabs" role="tablist">
@@ -261,6 +283,12 @@
     return `<div class="problem-note"><b>Some steps did not work as intended, so parts of this brief use simple rules or partial data.</b>
       <ul>${bad.slice(0, 4).map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
       Check the API keys and the model name, then run again.</div>`;
+  }
+
+  function skillsStrip(b) {
+    const skills = b.recommendations.top_skills;
+    return `<div class="skills-strip"><p class="k">Top skills to lead the job description with</p>
+      <p>${skills.length ? skills.map((s) => `<span class="tag">${esc(s)}</span>`).join("") : `<span class="fnote">Not enough skill data</span>`}</p></div>`;
   }
 
   function insightsHtml(b) {
@@ -305,5 +333,6 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  loadMemory();
   loadConfig().catch((e) => setStatus("Could not reach the server: " + e.message, "error"));
 })();

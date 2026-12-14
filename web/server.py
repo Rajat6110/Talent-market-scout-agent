@@ -167,6 +167,23 @@ def get_config() -> dict:
     }
 
 
+# ---------------------------------------------------------------- long-term memory (LangGraph Store)
+_PREFS_NS = "user_prefs"     # same namespace the intake / write_brief nodes use
+
+
+@app.get("/api/prefs/{user_id}")
+def get_prefs(user_id: str) -> dict:
+    """What the Store remembers for this user across runs (currency, default country)."""
+    item = GRAPH.store.get((_PREFS_NS, user_id[:80]), "defaults")
+    return {"user_id": user_id, "prefs": dict(item.value) if item else {}}
+
+
+@app.delete("/api/prefs/{user_id}")
+def forget_prefs(user_id: str) -> dict:
+    GRAPH.store.delete((_PREFS_NS, user_id[:80]), "defaults")
+    return {"user_id": user_id, "prefs": {}}
+
+
 @app.post("/api/runs")
 def start_run(body: StartRun) -> dict:
     keys = (body.keys or RunKeys()).clean()

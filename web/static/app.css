@@ -115,6 +115,9 @@ button.ghost:hover { border-color: var(--ink); }
 .problem-note ul { margin: 6px 0; padding-left: 20px; word-break: break-word; }
 .means { margin: 4px 0 6px; color: var(--ink); font-size: .95rem; }
 .means b { font-weight: 600; }
+.skills-strip { margin: -6px 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--contour); }
+.skills-strip p { margin: 0 0 6px; }
+.skills-strip .tag { margin-right: 6px; }
 .demo-note { background: #E4EAFB; color: #1B2F7A; border-radius: 8px; padding: 10px 14px; font-size: .93rem; margin-bottom: 18px; }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--contour); margin: 8px 0 18px; }

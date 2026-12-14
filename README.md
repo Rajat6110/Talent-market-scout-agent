@@ -33,7 +33,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 python cli.py "Engineer, Texas" --offline              # pauses, asks 2 questions, resumes, prints the brief
-pytest -q                                              # 75 tests, no keys or network
+pytest -q                                              # 76 tests, no keys or network
 ```
 
 `--offline` runs the real graph on bundled **synthetic** Adzuna-shaped postings with a rule-based
@@ -230,7 +230,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 | *Good to have:* parallel batches with `Send` | `extract_skills` |
 | *Good to have:* retries and a fallback model | `llm.py`: one retry on malformed output, then the fallback model, then a rule-based fallback; per-run circuit breaker |
 | *Good to have:* deployable app | `Dockerfile`, `.devcontainer/`; visitors can paste their own keys on the page |
-| *Stretch:* long-term memory with a LangGraph Store | `InMemoryStore`; currency and country remembered per user (`nodes/intake.py`, `nodes/brief.py`) |
+| *Stretch:* long-term memory with a LangGraph Store | `InMemoryStore`; an explicitly chosen currency and the default country are remembered per user (`nodes/intake.py`, `nodes/brief.py`); the page shows what is remembered and can forget it (`GET`/`DELETE /api/prefs/{user_id}`) |
 
 ## Robustness
 
@@ -249,7 +249,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 ## Tests
 
 ```bash
-pytest -q        # 75 tests, about 12 seconds, no keys or network
+pytest -q        # 76 tests, about 12 seconds, no keys or network
 ```
 
 The suite uses saved Adzuna-format JSON, `httpx.MockTransport` for API failures, a scripted LLM, and a

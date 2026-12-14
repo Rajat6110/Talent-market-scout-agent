@@ -109,3 +109,17 @@ def test_adzuna_errors_never_contain_the_key():
     c = AdzunaClient("my-app-id", "my-app-key", transport=httpx.MockTransport(boom), max_attempts=1, backoff_multiplier=0)
     res = c.search("data analyst", "Bangalore", "in", 30, 1)
     assert res.error and "my-app-key" not in res.error and "my-app-id" not in res.error
+
+
+def test_memory_endpoint_shows_and_forgets_remembered_currency(client):
+    """Long-term memory (LangGraph Store): an explicit currency is remembered across runs and can be forgotten."""
+    uid = "mem-test-user"
+    r = client.post("/api/runs", json={"request": "Data Analyst, Bangalore", "mode": "demo", "user_id": uid, "currency": "USD"})
+    assert wait(client, r)["status"] == "done"
+    prefs = client.get(f"/api/prefs/{uid}").json()["prefs"]
+    assert prefs.get("currency") == "USD"
+    r2 = client.post("/api/runs", json={"request": "Data Analyst, Bangalore", "mode": "demo", "user_id": uid})
+    done = wait(client, r2)
+    assert done["brief"]["hiring_outlook"] and "USD" in done["markdown"]     # remembered on the next run
+    assert client.delete(f"/api/prefs/{uid}").json()["prefs"] == {}
+    assert client.get(f"/api/prefs/{uid}").json()["prefs"] == {}
