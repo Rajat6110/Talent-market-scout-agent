@@ -21,6 +21,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Protocol
 
+import logging
+
 import httpx
 from langchain_core.tools import tool
 from tenacity import (
@@ -34,6 +36,7 @@ from tenacity import (
 from . import config
 from .schemas import ADZUNA_COUNTRIES, Posting
 
+log = logging.getLogger(__name__)
 ADZUNA_URL = "https://api.adzuna.com/v1/api/jobs/{country}/search/{page}"
 _TAG_RE = re.compile(r"<[^>]+>")
 
@@ -122,7 +125,11 @@ class AdzunaClient:
                  transport: httpx.BaseTransport | None = None, max_attempts: int = config.ADZUNA_MAX_ATTEMPTS,
                  backoff_multiplier: float = 1.0):
         self.app_id, self.app_key = app_id, app_key
-        self._client = httpx.Client(timeout=timeout, transport=transport)
+        # A named client and an explicit Accept header: some API gateways reject the bare default
+        # "python-httpx" agent from cloud IPs with a 403 that looks like a credentials error.
+        self._client = httpx.Client(timeout=timeout, transport=transport,
+                                    headers={"User-Agent": "TalentMarketScout/1.0 (+https://github.com/Rajat6110/Talent-market-scout-agent)",
+                                             "Accept": "application/json"})
         self._max_attempts = max_attempts
         self._backoff = backoff_multiplier
 
@@ -170,7 +177,15 @@ class AdzunaClient:
         except httpx.HTTPStatusError as e:
             code = e.response.status_code
             fatal = code in (401, 403)
-            msg = "Adzuna rejected the credentials (check the app ID and app key: the ID is short, the key is long, and they are easy to swap)" if fatal else f"HTTP {code}"
+            detail = self._scrub(" ".join(e.response.text.split())[:200])
+            log.warning("Adzuna HTTP %s for %s: %s", code, country, detail)
+            if code == 401 or (code == 403 and "AUTH" in detail.upper()):
+                msg = (f"Adzuna rejected the credentials (HTTP {code}: {detail}). Check the app ID (short) "
+                       "and app key (long) are not swapped")
+            elif code == 403:
+                msg = f"Adzuna refused the request (HTTP 403, not necessarily the keys): {detail}"
+            else:
+                msg = f"Adzuna HTTP {code}: {detail}"
             return JobsResult(error=msg, fatal=fatal)
         except (ValueError, httpx.HTTPError) as e:
             return JobsResult(error=self._scrub(f"Jobs API error: {e}"))
