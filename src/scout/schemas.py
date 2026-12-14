@@ -218,6 +218,7 @@ class Fact(BaseModel):
     evidence_ids: list[str]
     confidence: Confidence
     confidence_reason: str
+    meaning: str = Field(default="", description="Plain-English 'what this means for hiring', written by a rule from the same numbers.")
 
 
 # =============================================================== brief (LLM draft + final)
@@ -241,6 +242,7 @@ class Insight(BaseModel):
     confidence: Confidence
     posting_count: int = Field(description="Number of postings behind this insight.")
     evidence_ids: list[str] = Field(description="Adzuna ids of the postings behind this insight.")
+    meaning: str = Field(default="", description="What this means for hiring, in plain words (rule-based, no new numbers).")
 
 
 class SalaryBand(BaseModel):

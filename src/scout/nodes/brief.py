@@ -127,7 +127,7 @@ def write_brief(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             continue
         seen.add(f.fact_id)
         insights.append(Insight(text=ins.text, dimension=f.dimension, confidence=f.confidence,
-                                posting_count=f.posting_count, evidence_ids=f.evidence_ids))
+                                posting_count=f.posting_count, evidence_ids=f.evidence_ids, meaning=f.meaning))
     if not insights:
         insights = [Insight(text=f"No relevant postings were found for {req.role} in {req.location or 'the requested area'}; "
                                  f"there is no evidence to base market insights on.", dimension="demand", confidence="Low",

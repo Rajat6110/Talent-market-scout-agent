@@ -1,6 +1,6 @@
 # Talent market brief: Actuary — Kochi
 
-_Generated 2026-12-13T07:01:07+00:00 · 5 postings analysed_
+_Generated 2026-12-14T09:48:04+00:00 · 5 postings analysed_
 
 ## Summary
 
@@ -16,13 +16,13 @@ _Generated 2026-12-13T07:01:07+00:00 · 5 postings analysed_
 
 | # | Insight | Dimension | Confidence | Postings | Evidence (Adzuna ids) |
 |---|---|---|---|---|---|
-| 1 | 5 relevant postings for Actuary in Kerala (last 120 days) after 2 broadening rounds, from 5 distinct employers. | demand | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
-| 2 | Top hiring employers: Aon (1), EXL (1), ICICI Lombard (1); the top 5 employers account for 100% of postings. | demand | 🔴 Low | 3 | 5100200934, 5100201373, 5100202911 |
-| 3 | 2 of 5 postings (40%) disclose pay; 2 more carry Adzuna model-estimated salaries, which are reported separately. | pay | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
-| 4 | Most-requested skills, counted once per posting: SQL (5 of 5, 100%), IFoA (3 of 5, 60%), Excel (2 of 5, 40%), IRDAI regulations (2 of 5, 40%), Prophet (2 of 5, 40%). | skills | 🔴 Low | 5 | 5100200934, 5100201373, 5100202076, 5100202911, 5100203263 |
-| 5 | 4 of 5 postings (80%) were posted in the last 14 days. | demand | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
-| 6 | 0 of 5 postings (0%) are senior or lead level; 0 (0%) are junior. | demand | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
-| 7 | SQL is the most requested skill, named in 5 of 5 postings (100%). | skills | 🔴 Low | 5 | 5100200934, 5100201373, 5100202076, 5100202911, 5100203263 |
+| 1 | 5 relevant postings for Actuary in Kerala (last 120 days) after 2 broadening rounds, from 5 distinct employers.<br>_What this means: Very few openings: treat the figures as directional and expect a narrow candidate pool._ | demand | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
+| 2 | Top hiring employers: Aon (1), EXL (1), ICICI Lombard (1); the top 5 employers account for 100% of postings.<br>_What this means: A few big employers dominate, so you compete with their brands and pay for the same people._ | demand | 🔴 Low | 3 | 5100200934, 5100201373, 5100202911 |
+| 3 | 2 of 5 postings (40%) disclose pay; 2 more carry Adzuna model-estimated salaries, which are reported separately.<br>_What this means: Showing pay is common here; an ad without a salary will look weaker._ | pay | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
+| 4 | Most-requested skills, counted once per posting: SQL (5 of 5, 100%), IFoA (3 of 5, 60%), Excel (2 of 5, 40%), IRDAI regulations (2 of 5, 40%), Prophet (2 of 5, 40%).<br>_What this means: Lead the job description with these skills: they are what employers ask for most often._ | skills | 🔴 Low | 5 | 5100200934, 5100201373, 5100202076, 5100202911, 5100203263 |
+| 5 | 4 of 5 postings (80%) were posted in the last 14 days.<br>_What this means: Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly._ | demand | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
+| 6 | 0 of 5 postings (0%) are senior or lead level; 0 (0%) are junior.<br>_What this means: Most openings are mid-level, so the core of the market is people with a few years of experience._ | demand | 🔴 Low | 5 | 5100201373, 5100202076, 5100200934, 5100202911, 5100203263 |
+| 7 | SQL is the most requested skill, named in 5 of 5 postings (100%).<br>_What this means: Treat SQL as the must-have and make it the first requirement in the ad._ | skills | 🔴 Low | 5 | 5100200934, 5100201373, 5100202076, 5100202911, 5100203263 |
 
 ## Recommendations
 
@@ -70,8 +70,8 @@ _Generated 2026-12-13T07:01:07+00:00 · 5 postings analysed_
 
 | Id | Title | Company | Location | Posted | Salary |
 |---|---|---|---|---|---|
-| 5100200934 | [Actuarial Analyst](https://www.adzuna.example/details/5100200934) | ICICI Lombard | Kochi, Kerala | 2026-12-11 | 2,675,000-2,961,000 (disclosed; ~INR 2,818,000/yr, annual) |
-| 5100203263 | [Actuary](https://www.adzuna.example/details/5100203263) | Swiss Re | Thiruvananthapuram, Kerala | 2026-11-30 | 2,255,000-2,510,000 (disclosed; ~INR 2,382,500/yr, annual) |
-| 5100201373 | [Pricing Actuary](https://www.adzuna.example/details/5100201373) | EXL | Kochi, Kerala | 2026-12-10 | not stated |
-| 5100202076 | [Pricing Actuary](https://www.adzuna.example/details/5100202076) | Milliman | Kochi, Kerala | 2026-12-09 | 2,370,000-2,370,000 (Adzuna estimate; ~INR 2,370,000/yr, annual) |
-| 5100202911 | [Pricing Actuary](https://www.adzuna.example/details/5100202911) | Aon | Thiruvananthapuram, Kerala | 2026-11-28 | 2,012,000-2,012,000 (Adzuna estimate; ~INR 2,012,000/yr, annual) |
+| 5100200934 | [Actuarial Analyst](https://www.adzuna.example/details/5100200934) | ICICI Lombard | Kochi, Kerala | 2026-12-12 | 2,675,000-2,961,000 (disclosed; ~INR 2,818,000/yr, annual) |
+| 5100203263 | [Actuary](https://www.adzuna.example/details/5100203263) | Swiss Re | Thiruvananthapuram, Kerala | 2026-12-02 | 2,255,000-2,510,000 (disclosed; ~INR 2,382,500/yr, annual) |
+| 5100201373 | [Pricing Actuary](https://www.adzuna.example/details/5100201373) | EXL | Kochi, Kerala | 2026-12-11 | not stated |
+| 5100202076 | [Pricing Actuary](https://www.adzuna.example/details/5100202076) | Milliman | Kochi, Kerala | 2026-12-10 | 2,370,000-2,370,000 (Adzuna estimate; ~INR 2,370,000/yr, annual) |
+| 5100202911 | [Pricing Actuary](https://www.adzuna.example/details/5100202911) | Aon | Thiruvananthapuram, Kerala | 2026-11-29 | 2,012,000-2,012,000 (Adzuna estimate; ~INR 2,012,000/yr, annual) |

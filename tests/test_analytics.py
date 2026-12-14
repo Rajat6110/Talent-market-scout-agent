@@ -108,3 +108,13 @@ def test_outlook_rule_thin_market_and_zero():
     assert o.rating == "Hard to fill" and "thin-market" in o.signals["rule"]
     big = compute_stats([P(i, company=f"C{i % 60}", days=40) for i in range(150)], [], "INR", now=NOW)
     assert hiring_outlook(big, 150, 0).rating in {"Favourable", "Competitive"}
+
+
+def test_every_insight_explains_what_it_means(graph, make_ctx):
+    """Each insight carries a plain-English 'what this means' line, written by rules (no LLM)."""
+    from scout import runner
+
+    res = runner.start(graph, "Data Analyst, Bangalore", make_ctx())
+    assert res.brief and res.brief.insights
+    assert all(i.meaning for i in res.brief.insights)
+    assert "What this means" in res.markdown

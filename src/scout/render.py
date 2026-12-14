@@ -24,7 +24,8 @@ def render_markdown(b: MarketBrief, max_ids: int = 5) -> str:
          "|---|---|---|---|---|---|"]
     for i, ins in enumerate(b.insights, 1):
         ids = ", ".join(ins.evidence_ids[:max_ids]) + (f" +{len(ins.evidence_ids) - max_ids} more" if len(ins.evidence_ids) > max_ids else "")
-        L.append(f"| {i} | {ins.text.replace('|', '/')} | {ins.dimension} | {_BADGE[ins.confidence]} | {ins.posting_count} | {ids or '-'} |")
+        text = ins.text.replace('|', '/') + (f"<br>_What this means: {ins.meaning.replace('|', '/')}_" if ins.meaning else "")
+        L.append(f"| {i} | {text} | {ins.dimension} | {_BADGE[ins.confidence]} | {ins.posting_count} | {ids or '-'} |")
     L += ["", "## Recommendations", "", f"- **Job title to advertise:** {rec.job_title}"]
     if rec.salary_band:
         sb = rec.salary_band

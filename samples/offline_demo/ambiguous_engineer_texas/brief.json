@@ -8,7 +8,7 @@
     "country_code": "us",
     "details": "Search area: whole Texas (confirmed)."
   },
-  "generated_at": "2026-12-13T07:01:06+00:00",
+  "generated_at": "2026-12-14T09:48:03+00:00",
   "summary": "101 relevant postings for Software Engineer in Texas (last 30 days), from 29 distinct employers. Employer-disclosed pay across 43 postings: median USD 145,500 per year, middle 50% USD 128,750 to USD 174,000. Hiring outlook: Competitive.",
   "insights": [
     {
@@ -118,7 +118,8 @@
         "5100238356",
         "5100354729",
         "5100229956"
-      ]
+      ],
+      "meaning": "A large, active market: many similar ads compete for the same candidates, so yours needs to stand out."
     },
     {
       "text": "Top hiring employers: USAA (7), ExxonMobil (6), H-E-B (6); the top 5 employers account for 29% of postings.",
@@ -145,7 +146,8 @@
         "5100327168",
         "5100351432",
         "5100354498"
-      ]
+      ],
+      "meaning": "Demand is spread across many employers, so no single competitor sets the market."
     },
     {
       "text": "Employer-disclosed pay across 43 postings: median USD 145,500 per year, middle 50% USD 128,750 to USD 174,000.",
@@ -196,7 +198,8 @@
         "5100323621",
         "5100329037",
         "5100229956"
-      ]
+      ],
+      "meaning": "To be competitive, offer at least about USD 128,750; the median, USD 145,500, is a safe target."
     },
     {
       "text": "43 of 101 postings (43%) disclose pay; 39 more carry Adzuna model-estimated salaries, which are reported separately.",
@@ -305,7 +308,8 @@
         "5100238356",
         "5100354729",
         "5100229956"
-      ]
+      ],
+      "meaning": "Showing pay is common here; an ad without a salary will look weaker."
     },
     {
       "text": "Most-requested skills, counted once per posting: JavaScript (55 of 101, 55%), Kubernetes (37 of 101, 37%), Node.js (34 of 101, 34%), PostgreSQL (33 of 101, 33%), React (29 of 101, 29%).",
@@ -405,7 +409,8 @@
         "5100354498",
         "5100354595",
         "5100354729"
-      ]
+      ],
+      "meaning": "Lead the job description with these skills: they are what employers ask for most often."
     },
     {
       "text": "74 of 101 postings (73%) were posted in the last 14 days.",
@@ -514,7 +519,8 @@
         "5100238356",
         "5100354729",
         "5100229956"
-      ]
+      ],
+      "meaning": "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly."
     },
     {
       "text": "37 of 101 postings (37%) are senior or lead level; 9 (9%) are junior.",
@@ -623,7 +629,8 @@
         "5100238356",
         "5100354729",
         "5100229956"
-      ]
+      ],
+      "meaning": "Most openings are mid-level, so the core of the market is people with a few years of experience."
     }
   ],
   "recommendations": {
@@ -729,7 +736,7 @@
       }
     ],
     "retries_used": 0,
-    "batches": 3,
+    "batches": 2,
     "assumptions": [
       "Pay reported as annual USD (the currency Adzuna uses for this country)."
     ],
@@ -742,7 +749,7 @@
       "title": "Senior Backend Software Engineer",
       "company": "Dell Technologies",
       "location": "San Antonio, Texas",
-      "created": "2026-12-13",
+      "created": "2026-12-14",
       "salary": "166,000-176,000 (disclosed; ~USD 171,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100354595"
     },
@@ -751,7 +758,7 @@
       "title": "Senior Software Engineer",
       "company": "TEKsystems",
       "location": "Houston, Texas",
-      "created": "2026-12-12",
+      "created": "2026-12-13",
       "salary": "158,000-186,000 (disclosed; ~USD 172,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100280889"
     },
@@ -760,7 +767,7 @@
       "title": "Software Engineer II",
       "company": "Charles Schwab",
       "location": "Houston, Texas",
-      "created": "2026-12-11",
+      "created": "2026-12-12",
       "salary": "174,000-212,000 (disclosed; ~USD 193,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100282908"
     },
@@ -769,7 +776,7 @@
       "title": "Senior Software Engineer",
       "company": "Kimley-Horn",
       "location": "Austin, Texas",
-      "created": "2026-12-11",
+      "created": "2026-12-12",
       "salary": "121,000-151,000 (disclosed; ~USD 136,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100227295"
     },
@@ -778,7 +785,7 @@
       "title": "Junior Software Engineer",
       "company": "Lockheed Martin",
       "location": "Houston, Texas",
-      "created": "2026-12-11",
+      "created": "2026-12-12",
       "salary": "121,000-153,000 (disclosed; ~USD 137,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100288024"
     },
@@ -787,7 +794,7 @@
       "title": "Software Engineer II",
       "company": "Indeed",
       "location": "Houston, Texas",
-      "created": "2026-12-11",
+      "created": "2026-12-12",
       "salary": "161,000-206,000 (disclosed; ~USD 183,500/yr, annual)",
       "url": "https://www.adzuna.example/details/5100291377"
     },
@@ -796,7 +803,7 @@
       "title": "Software Engineer",
       "company": "USAA",
       "location": "Houston, Texas",
-      "created": "2026-12-11",
+      "created": "2026-12-12",
       "salary": "129,000-166,000 (disclosed; ~USD 147,500/yr, annual)",
       "url": "https://www.adzuna.example/details/5100284926"
     },
@@ -805,7 +812,7 @@
       "title": "Lead Software Engineer",
       "company": "Indeed",
       "location": "Dallas, Texas",
-      "created": "2026-12-11",
+      "created": "2026-12-12",
       "salary": "164,000-197,000 (disclosed; ~USD 180,500/yr, annual)",
       "url": "https://www.adzuna.example/details/5100329037"
     },
@@ -814,7 +821,7 @@
       "title": "Lead Software Engineer",
       "company": "Insight Global",
       "location": "Austin, Texas",
-      "created": "2026-12-10",
+      "created": "2026-12-11",
       "salary": "123,000-161,000 (disclosed; ~USD 142,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100249008"
     },
@@ -823,7 +830,7 @@
       "title": "Backend Software Engineer",
       "company": "Atlassian",
       "location": "Austin, Texas",
-      "created": "2026-12-10",
+      "created": "2026-12-11",
       "salary": "152,000-188,000 (disclosed; ~USD 170,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100218907"
     }

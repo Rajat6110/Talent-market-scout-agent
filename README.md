@@ -33,7 +33,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 python cli.py "Engineer, Texas" --offline              # pauses, asks 2 questions, resumes, prints the brief
-pytest -q                                              # 74 tests, no keys or network
+pytest -q                                              # 75 tests, no keys or network
 ```
 
 `--offline` runs the real graph on bundled **synthetic** Adzuna-shaped postings with a rule-based
@@ -201,7 +201,8 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 `MarketBrief` ([src/scout/schemas.py](src/scout/schemas.py)), output as JSON and Markdown:
 
 - **summary**: 2-3 sentences on the market
-- **insights**: text, dimension (demand, pay or skills), confidence, `posting_count`, `evidence_ids`
+- **insights**: text, dimension (demand, pay or skills), confidence, `posting_count`, `evidence_ids`, and a
+  plain-English *what this means* line for the client, written by a rule from the same numbers (no LLM, no new figures)
 - **recommendations**: job title (the most common real title), salary band (P25-P75, annual, one currency) and the top 5 skills
 - **hiring_outlook**: Favourable, Competitive or Hard to fill, with a one-line reason, the score and its signals
 - **run_notes**: questions and answers, the plan review, postings fetched, deduped and analysed, every search attempt, retries, batches, assumptions and warnings
@@ -248,7 +249,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 ## Tests
 
 ```bash
-pytest -q        # 74 tests, about 12 seconds, no keys or network
+pytest -q        # 75 tests, about 12 seconds, no keys or network
 ```
 
 The suite uses saved Adzuna-format JSON, `httpx.MockTransport` for API failures, a scripted LLM, and a

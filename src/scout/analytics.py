@@ -315,40 +315,42 @@ def build_facts(stats: MarketStats, role: str, location: str, max_days_old: int,
     all_ids = sorted({i for item in d.top_employers for i in item.evidence_ids} | set(s.evidence_ids) | set(s.predicted_evidence_ids)
                      | {i for t in d.top_titles for i in t.evidence_ids})
 
-    def add(fid, dim, statement, count, ids, mixed=False, conf_override=None):
+    def add(fid, dim, statement, count, ids, mixed=False, conf_override=None, meaning=""):
         conf, why = confidence_for(count, mixed)
         if conf_override:
             conf, why = conf_override
         facts.append(Fact(fact_id=fid, dimension=dim, statement=statement, posting_count=count,
-                          evidence_ids=ids, confidence=conf, confidence_reason=why))
+                          evidence_ids=ids, confidence=conf, confidence_reason=why, meaning=meaning))
 
     # NB: evidence for whole-sample facts = every analysed posting id
     sample_ids = stats_sample_ids(stats) or all_ids
     broaden = f" after {retries_used} broadening round{'s' if retries_used != 1 else ''}" if retries_used else ""
     add("demand_volume", "demand",
         f"{n} relevant postings for {role} in {location or 'the searched area'} (last {max_days_old} days){broaden}, "
-        f"from {d.distinct_employers} distinct employers.", n, sample_ids)
+        f"from {d.distinct_employers} distinct employers.", n, sample_ids,
+        meaning=_meaning_volume(n))
     recent = d.recency.get("last_7_days", 0) + d.recency.get("8_14_days", 0)
     add("demand_recency", "demand",
-        f"{recent} of {n} postings ({_pct(d.share_last_14_days)}) were posted in the last 14 days.", n, sample_ids)
+        f"{recent} of {n} postings ({_pct(d.share_last_14_days)}) were posted in the last 14 days.", n, sample_ids,
+        meaning=_meaning_recency(d.share_last_14_days))
     named = [e for e in d.top_employers if e.name.lower() != "unknown"][:3]
     if named:
         emp_ids = sorted({i for e in named for i in e.evidence_ids})
         lead = ", ".join(f"{e.name} ({e.count})" for e in named)
         add("top_employers", "demand",
             f"Top hiring employers: {lead}; the top 5 employers account for {_pct(d.top5_employer_share)} of postings.",
-            len(emp_ids), emp_ids)
+            len(emp_ids), emp_ids, meaning=_meaning_employers(d.top5_employer_share))
     senior = d.seniority_mix.get("senior", 0) + d.seniority_mix.get("lead+", 0)
     junior = d.seniority_mix.get("junior", 0)
     add("seniority_mix", "demand",
         f"{senior} of {n} postings ({_pct(senior / n)}) are senior or lead level; {junior} ({_pct(junior / n)}) are junior.",
-        n, sample_ids)
+        n, sample_ids, meaning=_meaning_seniority(senior / n, junior / n))
     remote = d.work_mode_mix.get("remote", 0)
     hybrid = d.work_mode_mix.get("hybrid", 0)
     if remote + hybrid >= 3:
         add("work_mode", "demand",
             f"{remote} postings ({_pct(remote / n)}) mention remote work and {hybrid} ({_pct(hybrid / n)}) mention hybrid.",
-            n, sample_ids)
+            n, sample_ids, meaning=_meaning_work_mode((remote + hybrid) / n))
 
     if s.disclosed_count >= config.MIN_DISCLOSED_FOR_BAND and s.median is not None:
         norm = {p: c for p, c in s.periods_detected.items() if p != "annual"}
@@ -356,10 +358,12 @@ def build_facts(stats: MarketStats, role: str, location: str, max_days_old: int,
         add("pay_range", "pay",
             f"Employer-disclosed pay across {s.disclosed_count} postings: median {fmt_money(s.median, s.currency)} per year, "
             f"middle 50% {fmt_money(s.p25, s.currency)} to {fmt_money(s.p75, s.currency)}{norm_txt}.",
-            s.disclosed_count, s.evidence_ids, mixed=(s.dispersion or 0) > config.SALARY_DISPERSION_MIXED)
+            s.disclosed_count, s.evidence_ids, mixed=(s.dispersion or 0) > config.SALARY_DISPERSION_MIXED,
+            meaning=_meaning_pay(s.p25, s.median, s.currency, (s.dispersion or 0) > config.SALARY_DISPERSION_MIXED))
     add("pay_disclosure", "pay",
         f"{s.disclosed_count} of {n} postings ({_pct(s.disclosure_share)}) disclose pay; {s.predicted_count} more carry "
-        f"Adzuna model-estimated salaries, which are reported separately.", n, sample_ids)
+        f"Adzuna model-estimated salaries, which are reported separately.", n, sample_ids,
+        meaning=_meaning_disclosure(s.disclosure_share))
     if s.predicted_count >= config.MIN_DISCLOSED_FOR_BAND and s.predicted_median is not None:
         conf, why = confidence_for(s.predicted_count)
         if conf == "High":
@@ -367,18 +371,74 @@ def build_facts(stats: MarketStats, role: str, location: str, max_days_old: int,
         add("pay_predicted", "pay",
             f"Adzuna's estimated salaries ({s.predicted_count} postings, not employer-stated) have a median of "
             f"{fmt_money(s.predicted_median, s.currency)} per year (middle 50% {fmt_money(s.predicted_p25, s.currency)} to "
-            f"{fmt_money(s.predicted_p75, s.currency)}).", s.predicted_count, s.predicted_evidence_ids, conf_override=(conf, why))
+            f"{fmt_money(s.predicted_p75, s.currency)}).", s.predicted_count, s.predicted_evidence_ids, conf_override=(conf, why),
+            meaning="These are Adzuna's estimates, not real offers; use them only as a rough cross-check.")
 
     if k.top_skills:
         top = k.top_skills[:5]
         sk_ids = sorted({i for item in top for i in item.evidence_ids})
         lead = ", ".join(f"{t.name} ({t.count} of {n}, {_pct(t.share)})" for t in top)
         mixed = top[0].share < 0.2  # no skill appears in even a fifth of postings
-        add("top_skills", "skills", f"Most-requested skills, counted once per posting: {lead}.", len(sk_ids), sk_ids, mixed=mixed)
+        add("top_skills", "skills", f"Most-requested skills, counted once per posting: {lead}.", len(sk_ids), sk_ids, mixed=mixed,
+            meaning=("No single skill dominates, so requirements vary a lot between employers; list only the few you truly need."
+                     if mixed else "Lead the job description with these skills: they are what employers ask for most often."))
         t0 = top[0]
         add("lead_skill", "skills", f"{t0.name} is the most requested skill, named in {t0.count} of {n} postings ({_pct(t0.share)}).",
-            t0.count, t0.evidence_ids)
+            t0.count, t0.evidence_ids, meaning=f"Treat {t0.name} as the must-have and make it the first requirement in the ad.")
     return facts
+
+
+# ------------------------------------------------------- plain-English "what this means" (rule-based)
+def _meaning_volume(n: int) -> str:
+    if n >= 100:
+        return "A large, active market: many similar ads compete for the same candidates, so yours needs to stand out."
+    if n >= 30:
+        return "Healthy demand: candidates have several options, so a clear ad and competitive pay matter."
+    if n >= 10:
+        return "A modest market: fewer competing ads, but also a smaller pool of people with this exact title."
+    return "Very few openings: treat the figures as directional and expect a narrow candidate pool."
+
+
+def _meaning_recency(share: float) -> str:
+    if share >= 0.6:
+        return "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly."
+    if share >= 0.3:
+        return "Hiring is steady rather than spiking."
+    return "Few new postings lately: demand may be cooling, or these roles stay open a long time."
+
+
+def _meaning_employers(top5_share: float) -> str:
+    if top5_share >= 0.4:
+        return "A few big employers dominate, so you compete with their brands and pay for the same people."
+    return "Demand is spread across many employers, so no single competitor sets the market."
+
+
+def _meaning_seniority(senior: float, junior: float) -> str:
+    if senior >= 0.4:
+        return "Mostly senior openings: experienced people are in demand and will expect premium pay."
+    if junior >= 0.3:
+        return "Many junior openings: entry-level candidates are usually easier to find."
+    return "Most openings are mid-level, so the core of the market is people with a few years of experience."
+
+
+def _meaning_work_mode(flex: float) -> str:
+    if flex >= 0.3:
+        return "Flexible work is common here; an on-site-only role may need better pay to compete."
+    return "Most roles are on-site, so on-site work is the norm for this market."
+
+
+def _meaning_pay(p25, median, currency: str, mixed: bool) -> str:
+    out = (f"To be competitive, offer at least about {fmt_money(p25, currency)}; "
+           f"the median, {fmt_money(median, currency)}, is a safe target.")
+    if mixed:
+        out += " Pay varies a lot between postings, so compare with roles of the same seniority before quoting."
+    return out
+
+
+def _meaning_disclosure(share: float) -> str:
+    if share < 0.4:
+        return "Most employers hide pay, so showing a salary range in your ad will make it stand out."
+    return "Showing pay is common here; an ad without a salary will look weaker."
 
 
 def stats_sample_ids(stats: MarketStats) -> list[str]:

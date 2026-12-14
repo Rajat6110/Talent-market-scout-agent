@@ -25,7 +25,7 @@ posting ids", the salary band, Run notes (questions, search attempts, assumption
 - LLM for judgement, Python for numbers. Open `nodes/brief.py::validate_draft`: a number that is not in
   the computed facts is rejected.
 - Tool calling: `tools.py`, the model chooses the queries; the node enforces a budget and dedupes.
-- Failures: retries, fallback model, rule-based fallback, circuit breaker. `pytest -q` runs 74 tests
+- Failures: retries, fallback model, rule-based fallback, circuit breaker. `pytest -q` runs 75 tests
   without keys.
 
 **2:45 – Honest limits (15 s).** Truncated descriptions undercount skills, many salaries are

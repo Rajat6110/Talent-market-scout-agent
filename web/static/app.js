@@ -267,6 +267,7 @@
     const rows = b.insights.map((ins) => `
       <div class="ins ${ins.confidence}">
         <p>${esc(ins.text)}</p>
+        ${ins.meaning ? `<p class="means"><b>What this means:</b> ${esc(ins.meaning)}</p>` : ""}
         <p class="meta"><strong>${ins.confidence} confidence</strong>, based on ${ins.posting_count} postings</p>
         ${ins.evidence_ids.length ? `<details><summary>Show the ${ins.evidence_ids.length} posting ids</summary><p>${esc(ins.evidence_ids.join(", "))}</p></details>` : ""}
       </div>`).join("");
