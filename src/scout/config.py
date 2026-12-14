@@ -37,7 +37,7 @@ def offline_mode() -> bool:
 
 LLM_TEMPERATURE = 0.0
 LLM_TIMEOUT_S = 30          # per LLM request; a hung or rate-limited call fails fast and falls back
-LLM_BUSY_RETRY_WAIT_S = 2.0  # one short wait-and-retry when a model answers 503 "busy"/"overloaded"
+LLM_BUSY_RETRY_WAITS_S = (2.0, 5.0)  # waits before retrying a model that answers 503 "busy"/"overloaded"
 LLM_MAX_RETRIES = 0         # no hidden SDK retries: a slow model is skipped, not waited on again
 GEMINI_THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "low")   # Gemini 3 defaults to long thinking
 
@@ -50,7 +50,7 @@ PROVIDERS: dict[str, dict] = {
     "openai": {"label": "OpenAI GPT", "lc": "openai", "key_env": "OPENAI_API_KEY",
                "model": "gpt-6.2-sol", "fallback": "gpt-6-luna"},
     "gemini": {"label": "Google Gemini", "lc": "google_genai", "key_env": "GOOGLE_API_KEY",
-               "model": "gemini-3.8-flash", "fallback": "gemini-3.5-flash-lite"},
+               "model": "gemini-3.8-flash", "fallback": "gemini-3.6-flash,gemini-3.5-flash-lite"},
 }
 
 

@@ -8,7 +8,7 @@
     "country_code": "in",
     "details": null
   },
-  "generated_at": "2026-12-14T09:48:04+00:00",
+  "generated_at": "2026-12-14T10:21:08+00:00",
   "summary": "5 relevant postings for Actuary in Kerala (last 120 days) after 2 broadening rounds, from 5 distinct employers. 2 of 5 postings (40%) disclose pay; 2 more carry Adzuna model-estimated salaries, which are reported separately. Hiring outlook: Hard to fill.",
   "insights": [
     {
@@ -23,7 +23,8 @@
         "5100202911",
         "5100203263"
       ],
-      "meaning": "Very few openings: treat the figures as directional and expect a narrow candidate pool."
+      "meaning": "Very few openings: treat the figures as directional and expect a narrow candidate pool.",
+      "headline": "Very few open roles"
     },
     {
       "text": "Top hiring employers: Aon (1), EXL (1), ICICI Lombard (1); the top 5 employers account for 100% of postings.",
@@ -35,7 +36,8 @@
         "5100201373",
         "5100202911"
       ],
-      "meaning": "A few big employers dominate, so you compete with their brands and pay for the same people."
+      "meaning": "A few big employers dominate, so you compete with their brands and pay for the same people.",
+      "headline": "A few employers dominate"
     },
     {
       "text": "2 of 5 postings (40%) disclose pay; 2 more carry Adzuna model-estimated salaries, which are reported separately.",
@@ -49,7 +51,8 @@
         "5100202911",
         "5100203263"
       ],
-      "meaning": "Showing pay is common here; an ad without a salary will look weaker."
+      "meaning": "Showing pay is common here; an ad without a salary will look weaker.",
+      "headline": "Showing pay is the norm"
     },
     {
       "text": "Most-requested skills, counted once per posting: SQL (5 of 5, 100%), IFoA (3 of 5, 60%), Excel (2 of 5, 40%), IRDAI regulations (2 of 5, 40%), Prophet (2 of 5, 40%).",
@@ -63,7 +66,8 @@
         "5100202911",
         "5100203263"
       ],
-      "meaning": "Lead the job description with these skills: they are what employers ask for most often."
+      "meaning": "Lead the job description with these skills: they are what employers ask for most often.",
+      "headline": "The skills employers ask for most"
     },
     {
       "text": "4 of 5 postings (80%) were posted in the last 14 days.",
@@ -77,7 +81,8 @@
         "5100202911",
         "5100203263"
       ],
-      "meaning": "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly."
+      "meaning": "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly.",
+      "headline": "Hiring is happening right now"
     },
     {
       "text": "0 of 5 postings (0%) are senior or lead level; 0 (0%) are junior.",
@@ -91,7 +96,8 @@
         "5100202911",
         "5100203263"
       ],
-      "meaning": "Most openings are mid-level, so the core of the market is people with a few years of experience."
+      "meaning": "Most openings are mid-level, so the core of the market is people with a few years of experience.",
+      "headline": "Mostly mid-level openings"
     },
     {
       "text": "SQL is the most requested skill, named in 5 of 5 postings (100%).",
@@ -105,7 +111,8 @@
         "5100202911",
         "5100203263"
       ],
-      "meaning": "Treat SQL as the must-have and make it the first requirement in the ad."
+      "meaning": "Treat SQL as the must-have and make it the first requirement in the ad.",
+      "headline": "SQL is the must-have skill"
     }
   ],
   "recommendations": {
@@ -118,6 +125,33 @@
       "Excel",
       "IRDAI regulations",
       "Prophet"
+    ],
+    "skill_shares": [
+      {
+        "name": "SQL",
+        "count": 5,
+        "share": 1.0
+      },
+      {
+        "name": "IFoA",
+        "count": 3,
+        "share": 0.6
+      },
+      {
+        "name": "Excel",
+        "count": 2,
+        "share": 0.4
+      },
+      {
+        "name": "IRDAI regulations",
+        "count": 2,
+        "share": 0.4
+      },
+      {
+        "name": "Prophet",
+        "count": 2,
+        "share": 0.4
+      }
     ]
   },
   "hiring_outlook": {
@@ -144,6 +178,8 @@
     "postings_fetched": 19,
     "postings_after_dedupe": 5,
     "postings_analysed": 5,
+    "distinct_employers": 5,
+    "days_searched": 120,
     "search_attempts": [
       {
         "round": 0,

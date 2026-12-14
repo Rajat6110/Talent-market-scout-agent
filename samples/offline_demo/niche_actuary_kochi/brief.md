@@ -1,6 +1,6 @@
 # Talent market brief: Actuary — Kochi
 
-_Generated 2026-12-14T09:48:04+00:00 · 5 postings analysed_
+_Generated 2026-12-14T10:21:08+00:00 · 5 postings analysed_
 
 ## Summary
 

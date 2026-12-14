@@ -8,7 +8,7 @@
     "country_code": "in",
     "details": null
   },
-  "generated_at": "2026-12-14T09:48:01+00:00",
+  "generated_at": "2026-12-14T10:21:05+00:00",
   "summary": "93 relevant postings for Data Analyst in Bangalore (last 30 days), from 30 distinct employers. Employer-disclosed pay across 29 postings: median INR 765,000 per year, middle 50% INR 600,000 to INR 1,418,000 (6 monthly figures annualised). Hiring outlook: Competitive.",
   "insights": [
     {
@@ -111,7 +111,8 @@
         "5100043419",
         "5100025602"
       ],
-      "meaning": "Healthy demand: candidates have several options, so a clear ad and competitive pay matter."
+      "meaning": "Healthy demand: candidates have several options, so a clear ad and competitive pay matter.",
+      "headline": "Plenty of open roles"
     },
     {
       "text": "Top hiring employers: Deloitte (7), CRED (5), HCLTech (5); the top 5 employers account for 29% of postings.",
@@ -137,7 +138,8 @@
         "5100080052",
         "5100083447"
       ],
-      "meaning": "Demand is spread across many employers, so no single competitor sets the market."
+      "meaning": "Demand is spread across many employers, so no single competitor sets the market.",
+      "headline": "No single employer dominates"
     },
     {
       "text": "Employer-disclosed pay across 29 postings: median INR 765,000 per year, middle 50% INR 600,000 to INR 1,418,000 (6 monthly figures annualised).",
@@ -175,7 +177,8 @@
         "5100014982",
         "5100067535"
       ],
-      "meaning": "To be competitive, offer at least about INR 600,000; the median, INR 765,000, is a safe target. Pay varies a lot between postings, so compare with roles of the same seniority before quoting."
+      "meaning": "To be competitive, offer at least about ₹6 L a year; the middle of the market, ₹7.7 L, is a safe target. Pay varies a lot between postings, so compare with roles of the same seniority before quoting.",
+      "headline": "Offer at least ₹6 L to compete"
     },
     {
       "text": "29 of 93 postings (31%) disclose pay; 45 more carry Adzuna model-estimated salaries, which are reported separately.",
@@ -277,7 +280,8 @@
         "5100043419",
         "5100025602"
       ],
-      "meaning": "Most employers hide pay, so showing a salary range in your ad will make it stand out."
+      "meaning": "Most employers hide pay, so showing a salary range in your ad will make it stand out.",
+      "headline": "Most employers hide the salary"
     },
     {
       "text": "Most-requested skills, counted once per posting: Excel (40 of 93, 43%), PostgreSQL (39 of 93, 42%), Looker (30 of 93, 32%), Power BI (28 of 93, 30%), Data visualisation (24 of 93, 26%).",
@@ -370,7 +374,8 @@
         "5100081771",
         "5100082737"
       ],
-      "meaning": "Lead the job description with these skills: they are what employers ask for most often."
+      "meaning": "Lead the job description with these skills: they are what employers ask for most often.",
+      "headline": "The skills employers ask for most"
     },
     {
       "text": "67 of 93 postings (72%) were posted in the last 14 days.",
@@ -472,7 +477,8 @@
         "5100043419",
         "5100025602"
       ],
-      "meaning": "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly."
+      "meaning": "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly.",
+      "headline": "Hiring is happening right now"
     },
     {
       "text": "31 of 93 postings (33%) are senior or lead level; 9 (10%) are junior.",
@@ -574,7 +580,8 @@
         "5100043419",
         "5100025602"
       ],
-      "meaning": "Most openings are mid-level, so the core of the market is people with a few years of experience."
+      "meaning": "Most openings are mid-level, so the core of the market is people with a few years of experience.",
+      "headline": "Mostly mid-level openings"
     }
   ],
   "recommendations": {
@@ -585,7 +592,8 @@
       "currency": "INR",
       "period": "annual",
       "basis": "disclosed",
-      "sample_size": 29
+      "sample_size": 29,
+      "median": 765000.0
     },
     "salary_note": "P25-P75 of 29 employer-disclosed salaries, annualised in INR.",
     "top_skills": [
@@ -594,6 +602,33 @@
       "Looker",
       "Power BI",
       "Data visualisation"
+    ],
+    "skill_shares": [
+      {
+        "name": "Excel",
+        "count": 40,
+        "share": 0.43
+      },
+      {
+        "name": "PostgreSQL",
+        "count": 39,
+        "share": 0.419
+      },
+      {
+        "name": "Looker",
+        "count": 30,
+        "share": 0.323
+      },
+      {
+        "name": "Power BI",
+        "count": 28,
+        "share": 0.301
+      },
+      {
+        "name": "Data visualisation",
+        "count": 24,
+        "share": 0.258
+      }
     ]
   },
   "hiring_outlook": {
@@ -620,6 +655,8 @@
     "postings_fetched": 252,
     "postings_after_dedupe": 101,
     "postings_analysed": 93,
+    "distinct_employers": 30,
+    "days_searched": 30,
     "search_attempts": [
       {
         "round": 0,
@@ -775,7 +812,7 @@
       "title": "Data Analyst",
       "company": "Dunzo",
       "location": "Bangalore, Karnataka",
-      "created": "2026-12-09",
+      "created": "2026-12-10",
       "salary": "1,203,000-1,633,000 (disclosed; ~INR 1,418,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100029829"
     },

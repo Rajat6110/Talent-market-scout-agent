@@ -228,36 +228,67 @@
   }
 
   // ---------- brief
+  const SYM = { INR: "₹", USD: "$", GBP: "£", EUR: "€", AUD: "A$", CAD: "C$", SGD: "S$", NZD: "NZ$" };
+  function money(v, cur) {           // ₹7.7 L, ₹1.2 Cr, $145k, £52k
+    if (v == null) return "n/a";
+    const s = SYM[cur] || cur + " ";
+    if (cur === "INR") return v >= 1e7 ? `${s}${(v / 1e7).toFixed(1)} Cr` : `${s}${(v / 1e5).toFixed(1).replace(/\.0$/, "")} L`;
+    if (v >= 1e6) return `${s}${(v / 1e6).toFixed(1)}M`;
+    return v >= 1e3 ? `${s}${Math.round(v / 1e3)}k` : `${s}${Math.round(v)}`;
+  }
+  function ratio(share) {            // 0.43 -> "4 in 10", 0.32 -> "1 in 3"
+    if (share >= 0.95) return "almost all";
+    if (share < 0.05) return "very few";
+    let best = null;
+    for (const d of [2, 3, 4, 5, 10]) {
+      const k = Math.round(share * d), err = Math.abs(share - k / d);
+      if (k >= 1 && (!best || err < best.err - 0.015)) best = { k, d, err };
+    }
+    return `${best.k} in ${best.d}`;
+  }
+  const OUTLOOK_PLAIN = {
+    Favourable: "Plenty of talent compared with demand. Standard pay and a clear ad should be enough.",
+    Competitive: "Many employers are chasing the same people. Expect to compete on pay and on how clear your ad is.",
+    "Hard to fill": "Scarce talent or heavy demand. Expect a longer search or a pay premium.",
+  };
+
   function renderBrief(b, markdown) {
-    const o = b.hiring_outlook, n = b.run_notes, rec = b.recommendations, sb = rec.salary_band;
-    const lo = 35, hi = 72, pos = Math.max(0, Math.min(100, o.score));
-    const band = sb ? `${sb.currency} ${fmt(sb.min)} to ${fmt(sb.max)}` : "Not enough pay data";
-    const bandNote = sb ? `Annual, ${sb.basis === "disclosed" ? "employer-disclosed" : "Adzuna estimates"}, ${sb.sample_size} postings` : rec.salary_note;
+    const o = b.hiring_outlook, n = b.run_notes, rec = b.recommendations, sb = rec.salary_band, req = b.request;
     const demo = n.data_source.includes("fixtures");
+    const zone = o.rating === "Favourable" ? 0 : o.rating === "Competitive" ? 1 : 2;
+    const pin = Math.max(0, Math.min(100, o.score));
+    const pay = sb ? `<div class="kf-value">${money(sb.median ?? (sb.min + sb.max) / 2, sb.currency)} <small>a year</small></div>
+        <p class="kf-note">Most offers fall between ${money(sb.min, sb.currency)} and ${money(sb.max, sb.currency)}${sb.basis === "predicted" ? " (Adzuna estimates)" : ""}</p>`
+      : `<div class="kf-value text">Not enough data</div><p class="kf-note">${esc(rec.salary_note)}</p>`;
+    const days = n.days_searched ? `, last ${n.days_searched} days` : "";
+    let d = 0; const rise = () => `class="rise" style="animation-delay:${(d++ * 0.08).toFixed(2)}s"`;
     briefEl.innerHTML = `
-      <div class="gauge">
-        <p class="rating ${o.rating.split(" ")[0]}">${esc(o.rating)}</p>
-        <p class="reason">${esc(o.reason)}</p>
-        <div class="track" role="img" aria-label="Market pressure ${o.score} of 100">
-          <span class="z1" style="width:${lo}%"></span><span class="z2" style="width:${hi - lo}%"></span><span class="z3" style="width:${100 - hi}%"></span>
+      <div class="brief-head" ${rise()}><p class="crumb">Market brief</p>
+        <h2>${esc(req.role)}${req.location ? ` in ${esc(req.location)}` : ""}${demo ? `<span class="tag-demo">Demo data</span>` : ""}</h2></div>
+      <div class="verdict" ${rise()}>
+        <div class="label">Hiring outlook</div>
+        <div class="rating ${o.rating.split(" ")[0]}">${esc(o.rating)}</div>
+        <p>${esc(OUTLOOK_PLAIN[o.rating] || o.reason)}</p>
+        <div class="vscale" role="img" aria-label="Market pressure ${o.score} of 100: ${esc(o.rating)}">
+          <span class="${zone === 0 ? "on" : ""}">Favourable</span><span class="${zone === 1 ? "on" : ""}">Competitive</span><span class="${zone === 2 ? "on" : ""}">Hard to fill</span>
+          <i class="pin" style="left:calc(${pin}% - 1px)" title="Market pressure ${o.score} of 100"></i>
         </div>
-        <div class="marker-wrap"><div class="marker" style="left:${pos}%"></div></div>
-        <div class="scale"><span>Favourable</span><span>Market pressure <b>${o.score}</b> of 100</span><span>Hard to fill</span></div>
+        <p class="kf-note" style="margin-top:10px">Market pressure ${o.score} of 100. ${esc(o.reason.replace(/\s*\(pressure score[^)]*\)/i, ""))}</p>
       </div>
-      <p class="summary">${esc(b.summary)}</p>
-      <div class="figures">
-        <div><p class="k">Postings analysed</p><p class="v">${n.postings_analysed}</p><p class="fnote">Broadened ${n.retries_used} of 2 times</p></div>
-        <div><p class="k">Advertise as</p><p class="v small">${esc(rec.job_title)}</p></div>
-        <div><p class="k">Salary band, middle 50%</p><p class="v small">${esc(band)}</p><p class="fnote">${esc(bandNote)}</p></div>
+      <div class="keyfacts" ${rise()}>
+        <div><div class="kf-label">Open roles found</div><div class="kf-value">${n.postings_analysed}</div>
+          <p class="kf-note">${n.distinct_employers ? `from ${n.distinct_employers} employers` : "relevant postings"}${days}${n.retries_used ? `, search widened ${n.retries_used}×` : ""}</p></div>
+        <div><div class="kf-label">Typical pay</div>${pay}</div>
+        <div><div class="kf-label">Advertise as</div><div class="kf-value text">${esc(rec.job_title)}</div><p class="kf-note">the most common real job title</p></div>
       </div>
-      ${skillsStrip(b)}
+      ${skillBars(rec, n.postings_analysed, rise)}
       ${problemsHtml(n)}
-      ${demo ? `<div class="demo-note">Demo data: these figures come from synthetic sample postings, not live Adzuna data.</div>` : ""}
+      <p class="summary-line" ${rise()}>${esc(b.summary)}</p>
       <div class="tabs" role="tablist">
-        ${["Insights", "Sources", "Run notes", "Full brief", "JSON"].map((t, i) =>
+        ${["What we found", "Sources", "Run notes", "Full brief", "JSON"].map((t, i) =>
           `<button role="tab" aria-selected="${i === 0}" data-tab="${i}">${t}</button>`).join("")}
       </div>
-      <div class="tabpanel" data-panel="0">${insightsHtml(b)}</div>
+      <div class="tabpanel" data-panel="0">${findingsHtml(b, rise)}</div>
       <div class="tabpanel" data-panel="1" hidden>${sourcesHtml(b)}</div>
       <div class="tabpanel" data-panel="2" hidden>${notesHtml(n)}</div>
       <div class="tabpanel" data-panel="3" hidden><pre>${esc(markdown)}</pre></div>
@@ -271,36 +302,49 @@
       briefEl.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === btn)));
       briefEl.querySelectorAll(".tabpanel").forEach((p) => { p.hidden = p.dataset.panel !== btn.dataset.tab; });
     }));
-    const slug = `${b.request.role}_${b.request.location}`.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const slug = `${req.role}_${req.location}`.toLowerCase().replace(/[^a-z0-9]+/g, "_");
     $("#dl-md").addEventListener("click", () => download(`brief_${slug}.md`, markdown, "text/markdown"));
     $("#dl-json").addEventListener("click", () => download(`brief_${slug}.json`, JSON.stringify(b, null, 2), "application/json"));
     briefEl.scrollIntoView({ block: "start" });
   }
 
+  function skillBars(rec, total, rise) {
+    const rows = rec.skill_shares?.length ? rec.skill_shares
+      : rec.top_skills.map((name) => ({ name, share: null }));
+    if (!rows.length) return `<div class="skillbars"><h3>Skills to lead the job ad with</h3><p class="kf-note">Not enough skill data in these postings.</p></div>`;
+    return `<div class="skillbars" ${rise()}><h3>Skills to lead the job ad with</h3>
+      ${rows.map((r, i) => `<div class="bar-row"><span class="name">${esc(r.name)}</span>
+        <div class="bar" role="img" aria-label="${esc(r.name)}: ${r.count ?? ""} of ${total} postings"><i style="width:${Math.round((r.share ?? 0) * 100)}%;animation-delay:${(0.3 + i * 0.08).toFixed(2)}s"></i></div>
+        <span class="count" title="${r.count ?? ""} of ${total} postings">${r.share != null ? `${ratio(r.share)} ads` : ""}</span></div>`).join("")}
+    </div>`;
+  }
+
   function problemsHtml(n) {
-    const bad = n.warnings.filter((w) => /LLM call failed|Jobs API|credentials|unavailable/i.test(w));
+    const bad = n.warnings.filter((w) => /LLM call failed|LLM unavailable|Jobs API|credentials|refused|unavailable/i.test(w));
     if (!bad.length) return "";
-    return `<div class="problem-note"><b>Some steps did not work as intended, so parts of this brief use simple rules or partial data.</b>
+    const busy = bad.every((w) => /503|UNAVAILABLE|high demand|overloaded|unavailable for the rest/i.test(w));
+    const jobs = bad.some((w) => /Jobs API|Adzuna/i.test(w));
+    if (busy && !jobs) {
+      return `<div class="problem-note soft"><b>The AI model was busy, so ${bad.length === 1 ? "one step" : "some steps"} used the built-in rules.</b>
+        Every number still comes from the real postings; only some wording is simpler. Running again usually gets the full version.
+        <details><summary>Details</summary><ul>${bad.slice(0, 4).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details></div>`;
+    }
+    return `<div class="problem-note"><b>Some steps did not work, so parts of this brief use simple rules or partial data.</b>
       <ul>${bad.slice(0, 4).map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
-      Check the API keys and the model name, then run again.</div>`;
+      ${jobs ? "Check the Adzuna app ID and key, then run again." : "Check the model key, or try again in a minute."}</div>`;
   }
 
-  function skillsStrip(b) {
-    const skills = b.recommendations.top_skills;
-    return `<div class="skills-strip"><p class="k">Top skills to lead the job description with</p>
-      <p>${skills.length ? skills.map((s) => `<span class="tag">${esc(s)}</span>`).join("") : `<span class="fnote">Not enough skill data</span>`}</p></div>`;
-  }
-
-  function insightsHtml(b) {
-    const rows = b.insights.map((ins) => `
-      <div class="ins ${ins.confidence}">
-        <p>${esc(ins.text)}</p>
-        ${ins.meaning ? `<p class="means"><b>What this means:</b> ${esc(ins.meaning)}</p>` : ""}
-        <p class="meta"><strong>${ins.confidence} confidence</strong>, based on ${ins.posting_count} postings</p>
-        ${ins.evidence_ids.length ? `<details><summary>Show the ${ins.evidence_ids.length} posting ids</summary><p>${esc(ins.evidence_ids.join(", "))}</p></details>` : ""}
+  function findingsHtml(b, rise) {
+    return b.insights.map((ins) => `
+      <div class="finding" ${rise()}>
+        <div>
+          <h4>${esc(ins.headline || ins.text)}</h4>
+          ${ins.meaning ? `<p>${esc(ins.meaning)}</p>` : ""}
+          ${ins.headline ? `<p class="detail">${esc(ins.text)}</p>` : ""}
+        </div>
+        <span class="conf ${ins.confidence}" title="Based on ${ins.posting_count} postings">${ins.confidence} confidence</span>
+        ${ins.evidence_ids.length ? `<details><summary>Show the ${ins.evidence_ids.length} postings behind this</summary><p>${esc(ins.evidence_ids.join(", "))}</p></details>` : ""}
       </div>`).join("");
-    const skills = b.recommendations.top_skills;
-    return rows + `<p class="skills"><b>Lead the job description with:</b> ${skills.length ? skills.map((s) => `<span class="tag">${esc(s)}</span>`).join("") : "not enough skill data"}</p>`;
   }
 
   function sourcesHtml(b) {
@@ -331,6 +375,30 @@
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ---------- intro: start button, the agent graph lighting up, feature cards revealing on scroll
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("#start")?.addEventListener("click", () => {
+    $("#app").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    setTimeout(() => $("#request").focus({ preventScroll: true }), calm ? 0 : 600);
+  });
+  if (!calm) {
+    const nodes = [...document.querySelectorAll(".agent .node")];
+    let i = 0;
+    setTimeout(() => {
+      $("#flow")?.classList.add("on");
+      setInterval(() => { nodes.forEach((nd, j) => nd.classList.toggle("lit", j === i)); i = (i + 1) % nodes.length; }, 900);
+    }, 3600);
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add("in"); io.unobserve(e.target);
+        setTimeout(() => { e.target.style.transitionDelay = "0s"; }, 900);   // hover reacts instantly afterwards
+      }
+    }), { threshold: 0.15 });
+    document.querySelectorAll(".reveal").forEach((el, k) => { el.style.transitionDelay = `${(k % 3) * 0.08}s`; io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
   }
 
   loadMemory();

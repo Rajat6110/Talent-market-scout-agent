@@ -149,8 +149,21 @@ class BusyOnceChat(FakeToolChat):
 def test_busy_503_gets_one_quick_retry(monkeypatch):
     from scout import config
 
-    monkeypatch.setattr(config, "LLM_BUSY_RETRY_WAIT_S", 0)
+    monkeypatch.setattr(config, "LLM_BUSY_RETRY_WAITS_S", (0, 0))
     primary = BusyOnceChat(queue=[("BroadenPlan", {"extra_title_variants": ["BI Analyst"], "wider_location": "Karnataka"})])
     llm = LLMProvider(primary, None)
     assert llm.structured(BroadenPlan).invoke("x").wider_location == "Karnataka"
     assert primary.seen == 2 and not llm.dead
+
+
+def test_gemini_has_two_backup_models_from_other_tiers(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    llm = LLMProvider.from_env("gemini")
+    assert [m.model.split("/")[-1] for m in llm.fallbacks] == ["gemini-3.6-flash", "gemini-3.5-flash-lite"]
+
+
+def test_second_backup_used_when_first_two_are_down():
+    good = ("BroadenPlan", {"extra_title_variants": ["BI Analyst"], "wider_location": "Karnataka"})
+    third = FakeToolChat(queue=[good])
+    llm = LLMProvider(TimeoutChat(), [TimeoutChat(), third])
+    assert llm.structured(BroadenPlan).invoke("x").wider_location == "Karnataka"

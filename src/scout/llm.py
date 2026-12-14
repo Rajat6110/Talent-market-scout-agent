@@ -58,8 +58,11 @@ class LLMProvider:
     """
 
     def __init__(self, primary, fallback=None, name: str = "llm"):
-        self.primary, self.fallback, self.name = primary, fallback, name
-        self.dead: set[str] = set()          # "primary" / "fallback" models skipped for this run
+        """``fallback`` is one backup model or a list of them, tried in order."""
+        backups = [m for m in (fallback if isinstance(fallback, (list, tuple)) else [fallback]) if m is not None]
+        self.primary, self.fallbacks, self.name = primary, backups, name
+        self.fallback = backups[0] if backups else None
+        self.dead: set[str] = set()          # models ("primary", "fallback", "fallback2"...) skipped for this run
 
     @staticmethod
     def _model_kwargs(provider: str) -> dict:
@@ -75,8 +78,12 @@ class LLMProvider:
         s = config.llm_settings(provider)
         kw = {**cls._model_kwargs(s.provider), **extra}
         primary = init_chat_model(s.model, **kw)
-        backup = init_chat_model(s.fallback, **kw) if s.fallback and s.fallback != s.model else None
-        return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
+        names = [f for f in (s.fallback or "").split(",") if f and f != s.model]
+        lc = s.model.split(":", 1)[0] + ":" if ":" in s.model else ""
+        names = [n if ":" in n else lc + n for n in names]
+        backups = [init_chat_model(n, **kw) for n in names]
+        label = s.model + (f" (fallback {', '.join(n.split(':')[-1] for n in names)})" if names else "")
+        return cls(primary, backups, name=label)
 
     @classmethod
     def from_env(cls, provider: str | None = None) -> "LLMProvider":
@@ -97,15 +104,16 @@ class LLMProvider:
     def _guarded(self, build) -> Runnable:
         """Try the primary, then the fallback, skipping any model that already failed this run."""
         chains = [("primary", build(self.primary))]
-        if self.fallback is not None:
-            chains.append(("fallback", build(self.fallback)))
+        for i, m in enumerate(self.fallbacks):
+            chains.append(("fallback" if i == 0 else f"fallback{i + 1}", build(m)))
 
         def run(inp):
             last: Exception | None = None
             for which, chain in chains:
                 if which in self.dead:
                     continue
-                for attempt in (1, 2):
+                waits = list(config.LLM_BUSY_RETRY_WAITS_S)
+                while True:
                     try:
                         return chain.invoke(inp)
                     except ValueError as e:      # malformed output: already retried once; try the next model
@@ -113,8 +121,8 @@ class LLMProvider:
                         break
                     except Exception as e:  # noqa: BLE001 - timeout, rate limit, auth, model not found
                         last = e
-                        if attempt == 1 and _is_busy(e):
-                            time.sleep(config.LLM_BUSY_RETRY_WAIT_S)   # "model overloaded": one short wait
+                        if waits and _is_busy(e):
+                            time.sleep(waits.pop(0))   # "model overloaded" spikes pass quickly: short waits
                             continue
                         self.dead.add(which)     # don't wait on this model again in this run
                         break

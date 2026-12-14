@@ -33,7 +33,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 python cli.py "Engineer, Texas" --offline              # pauses, asks 2 questions, resumes, prints the brief
-pytest -q                                              # 76 tests, no keys or network
+pytest -q                                              # 78 tests, no keys or network
 ```
 
 `--offline` runs the real graph on bundled **synthetic** Adzuna-shaped postings with a rule-based
@@ -45,9 +45,9 @@ not market data. For real briefs, add keys (below).
 1. Get a free Adzuna key at <https://developer.adzuna.com/> (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`).
 2. Get **one** LLM key from any of these providers:
 
-   | Provider | Env var | Default model, fallback model |
+   | Provider | Env var | Default model, then fallback models |
    |---|---|---|
-   | Google Gemini | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) | `gemini-3.8-flash`, `gemini-3.5-flash-lite` |
+   | Google Gemini | `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) | `gemini-3.8-flash`, then `gemini-3.6-flash` and `gemini-3.5-flash-lite` |
    | Anthropic | `ANTHROPIC_API_KEY` | `claude-sonnet-5-5`, `claude-haiku-5-5` |
    | OpenAI | `OPENAI_API_KEY` | `gpt-6.2-sol`, `gpt-6-luna` |
 
@@ -74,7 +74,7 @@ python cli.py "Data Analyst, Bangalore" --provider gemini --out runs/da_blr   # 
 uvicorn web.server:app --reload          # open http://localhost:8000
 ```
 
-One page: type the request, answer the questions, optionally review the plan, read the brief. Live
+One page: a short intro (the agent's steps animate once) and the key features, then the request form. Answer the questions, optionally review the plan, and read the brief: the hiring outlook, typical pay, skills to lead the ad with, and plain-English findings with confidence tags. Live
 progress shows each graph step as it runs. Any LLM or API failure is shown in a red notice on the
 brief instead of a silent spinner. A Live/Demo switch runs the same graph on synthetic data when no
 keys are set.
@@ -249,7 +249,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 ## Tests
 
 ```bash
-pytest -q        # 76 tests, about 12 seconds, no keys or network
+pytest -q        # 78 tests, about 12 seconds, no keys or network
 ```
 
 The suite uses saved Adzuna-format JSON, `httpx.MockTransport` for API failures, a scripted LLM, and a

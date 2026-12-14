@@ -8,7 +8,7 @@
     "country_code": "us",
     "details": "Search area: whole Texas (confirmed)."
   },
-  "generated_at": "2026-12-14T09:48:03+00:00",
+  "generated_at": "2026-12-14T10:21:06+00:00",
   "summary": "101 relevant postings for Software Engineer in Texas (last 30 days), from 29 distinct employers. Employer-disclosed pay across 43 postings: median USD 145,500 per year, middle 50% USD 128,750 to USD 174,000. Hiring outlook: Competitive.",
   "insights": [
     {
@@ -119,7 +119,8 @@
         "5100354729",
         "5100229956"
       ],
-      "meaning": "A large, active market: many similar ads compete for the same candidates, so yours needs to stand out."
+      "meaning": "A large, active market: many similar ads compete for the same candidates, so yours needs to stand out.",
+      "headline": "Plenty of open roles"
     },
     {
       "text": "Top hiring employers: USAA (7), ExxonMobil (6), H-E-B (6); the top 5 employers account for 29% of postings.",
@@ -147,7 +148,8 @@
         "5100351432",
         "5100354498"
       ],
-      "meaning": "Demand is spread across many employers, so no single competitor sets the market."
+      "meaning": "Demand is spread across many employers, so no single competitor sets the market.",
+      "headline": "No single employer dominates"
     },
     {
       "text": "Employer-disclosed pay across 43 postings: median USD 145,500 per year, middle 50% USD 128,750 to USD 174,000.",
@@ -199,7 +201,8 @@
         "5100329037",
         "5100229956"
       ],
-      "meaning": "To be competitive, offer at least about USD 128,750; the median, USD 145,500, is a safe target."
+      "meaning": "To be competitive, offer at least about $129k a year; the middle of the market, $146k, is a safe target.",
+      "headline": "Offer at least $129k to compete"
     },
     {
       "text": "43 of 101 postings (43%) disclose pay; 39 more carry Adzuna model-estimated salaries, which are reported separately.",
@@ -309,7 +312,8 @@
         "5100354729",
         "5100229956"
       ],
-      "meaning": "Showing pay is common here; an ad without a salary will look weaker."
+      "meaning": "Showing pay is common here; an ad without a salary will look weaker.",
+      "headline": "Showing pay is the norm"
     },
     {
       "text": "Most-requested skills, counted once per posting: JavaScript (55 of 101, 55%), Kubernetes (37 of 101, 37%), Node.js (34 of 101, 34%), PostgreSQL (33 of 101, 33%), React (29 of 101, 29%).",
@@ -410,7 +414,8 @@
         "5100354595",
         "5100354729"
       ],
-      "meaning": "Lead the job description with these skills: they are what employers ask for most often."
+      "meaning": "Lead the job description with these skills: they are what employers ask for most often.",
+      "headline": "The skills employers ask for most"
     },
     {
       "text": "74 of 101 postings (73%) were posted in the last 14 days.",
@@ -520,7 +525,8 @@
         "5100354729",
         "5100229956"
       ],
-      "meaning": "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly."
+      "meaning": "Most openings are fresh, so employers are hiring for this right now; good candidates will move quickly.",
+      "headline": "Hiring is happening right now"
     },
     {
       "text": "37 of 101 postings (37%) are senior or lead level; 9 (9%) are junior.",
@@ -630,7 +636,8 @@
         "5100354729",
         "5100229956"
       ],
-      "meaning": "Most openings are mid-level, so the core of the market is people with a few years of experience."
+      "meaning": "Most openings are mid-level, so the core of the market is people with a few years of experience.",
+      "headline": "Mostly mid-level openings"
     }
   ],
   "recommendations": {
@@ -641,7 +648,8 @@
       "currency": "USD",
       "period": "annual",
       "basis": "disclosed",
-      "sample_size": 43
+      "sample_size": 43,
+      "median": 145500.0
     },
     "salary_note": "P25-P75 of 43 employer-disclosed salaries, annualised in USD.",
     "top_skills": [
@@ -650,6 +658,33 @@
       "Node.js",
       "PostgreSQL",
       "React"
+    ],
+    "skill_shares": [
+      {
+        "name": "JavaScript",
+        "count": 55,
+        "share": 0.545
+      },
+      {
+        "name": "Kubernetes",
+        "count": 37,
+        "share": 0.366
+      },
+      {
+        "name": "Node.js",
+        "count": 34,
+        "share": 0.337
+      },
+      {
+        "name": "PostgreSQL",
+        "count": 33,
+        "share": 0.327
+      },
+      {
+        "name": "React",
+        "count": 29,
+        "share": 0.287
+      }
     ]
   },
   "hiring_outlook": {
@@ -685,6 +720,8 @@
     "postings_fetched": 126,
     "postings_after_dedupe": 101,
     "postings_analysed": 101,
+    "distinct_employers": 29,
+    "days_searched": 30,
     "search_attempts": [
       {
         "round": 0,
@@ -767,7 +804,7 @@
       "title": "Software Engineer II",
       "company": "Charles Schwab",
       "location": "Houston, Texas",
-      "created": "2026-12-12",
+      "created": "2026-12-13",
       "salary": "174,000-212,000 (disclosed; ~USD 193,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100282908"
     },
@@ -776,7 +813,7 @@
       "title": "Senior Software Engineer",
       "company": "Kimley-Horn",
       "location": "Austin, Texas",
-      "created": "2026-12-12",
+      "created": "2026-12-13",
       "salary": "121,000-151,000 (disclosed; ~USD 136,000/yr, annual)",
       "url": "https://www.adzuna.example/details/5100227295"
     },

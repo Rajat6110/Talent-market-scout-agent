@@ -13,7 +13,7 @@ from ..config import ScoutContext
 from ..prompts import BRIEF_HUMAN, BRIEF_RETRY, BRIEF_SYSTEM
 from ..render import render_markdown
 from ..schemas import (QA, BriefDraft, Fact, HiringOutlook, Insight, MarketBrief, Recommendation, RunNotes,
-                       SourcePosting)
+                       SkillShare, SourcePosting)
 from ..state import ScoutState
 from .common import call_structured, ctx, get_jobs, get_llm
 from .intake import PREFS_NS
@@ -127,7 +127,8 @@ def write_brief(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
             continue
         seen.add(f.fact_id)
         insights.append(Insight(text=ins.text, dimension=f.dimension, confidence=f.confidence,
-                                posting_count=f.posting_count, evidence_ids=f.evidence_ids, meaning=f.meaning))
+                                posting_count=f.posting_count, evidence_ids=f.evidence_ids, meaning=f.meaning,
+                                headline=f.headline))
     if not insights:
         insights = [Insight(text=f"No relevant postings were found for {req.role} in {req.location or 'the requested area'}; "
                                  f"there is no evidence to base market insights on.", dimension="demand", confidence="Low",
@@ -137,6 +138,9 @@ def write_brief(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     if top_titles and title.lower() not in {t.lower() for t in top_titles} and req.role.lower() not in title.lower():
         title = top_titles[0]
     top_skills = [s.name for s in stats.skills.top_skills[:5]] if stats else []
+    skill_shares = [SkillShare(name=s.name, count=s.count, share=s.share) for s in stats.skills.top_skills[:5]] if stats else []
+    if band is not None and stats:
+        band = band.model_copy(update={"median": stats.salary.median if band.basis == "disclosed" else stats.salary.predicted_median})
     outlook = outlook.model_copy(update={"reason": draft.outlook_reason.strip() or outlook.reason})
 
     jobs = get_jobs(runtime)
@@ -147,6 +151,8 @@ def write_brief(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
         postings_fetched=state.get("raw_fetched", 0),
         postings_after_dedupe=len(state.get("postings", [])),
         postings_analysed=len(state.get("relevant_postings", [])),
+        distinct_employers=stats.demand.distinct_employers if stats else 0,
+        days_searched=state["search_plan"].max_days_old if state.get("search_plan") else 0,
         search_attempts=attempts,
         retries_used=retries,
         batches=stats.batches if stats else 0,
@@ -156,7 +162,7 @@ def write_brief(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     )
     brief = MarketBrief(request=req, summary=draft.summary.strip(), insights=insights,
                         recommendations=Recommendation(job_title=title or req.role, salary_band=band, salary_note=band_note,
-                                                       top_skills=top_skills),
+                                                       top_skills=top_skills, skill_shares=skill_shares),
                         hiring_outlook=outlook, run_notes=notes,
                         sources=_sources(state, stats.salary.currency if stats else (req.currency or "USD")))
 

@@ -219,6 +219,7 @@ class Fact(BaseModel):
     confidence: Confidence
     confidence_reason: str
     meaning: str = Field(default="", description="Plain-English 'what this means for hiring', written by a rule from the same numbers.")
+    headline: str = Field(default="", description="Short plain-English headline for the finding, written by a rule.")
 
 
 # =============================================================== brief (LLM draft + final)
@@ -243,6 +244,7 @@ class Insight(BaseModel):
     posting_count: int = Field(description="Number of postings behind this insight.")
     evidence_ids: list[str] = Field(description="Adzuna ids of the postings behind this insight.")
     meaning: str = Field(default="", description="What this means for hiring, in plain words (rule-based, no new numbers).")
+    headline: str = Field(default="", description="Short plain-English headline (rule-based).")
 
 
 class SalaryBand(BaseModel):
@@ -252,6 +254,13 @@ class SalaryBand(BaseModel):
     period: Literal["annual"] = "annual"
     basis: Literal["disclosed", "predicted"] = Field(description="disclosed = employer-stated pay (P25-P75); predicted = Adzuna model estimates only.")
     sample_size: int
+    median: Optional[float] = Field(default=None, description="P50 of the same salaries.")
+
+
+class SkillShare(BaseModel):
+    name: str
+    count: int = Field(description="Postings that ask for this skill (counted once per posting).")
+    share: float = Field(description="count / postings analysed, 0-1")
 
 
 class Recommendation(BaseModel):
@@ -259,6 +268,7 @@ class Recommendation(BaseModel):
     salary_band: Optional[SalaryBand] = Field(default=None, description="Null when there is not enough pay data.")
     salary_note: str = ""
     top_skills: list[str] = Field(default_factory=list, max_length=5)
+    skill_shares: list[SkillShare] = Field(default_factory=list, max_length=5, description="Same skills with their counts.")
 
 
 class HiringOutlook(BaseModel):
@@ -279,6 +289,8 @@ class RunNotes(BaseModel):
     postings_fetched: int = 0
     postings_after_dedupe: int = 0
     postings_analysed: int = 0
+    distinct_employers: int = 0
+    days_searched: int = 0
     search_attempts: list[SearchAttempt] = Field(default_factory=list)
     retries_used: int = 0
     batches: int = 0

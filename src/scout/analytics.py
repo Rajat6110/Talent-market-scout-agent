@@ -320,7 +320,8 @@ def build_facts(stats: MarketStats, role: str, location: str, max_days_old: int,
         if conf_override:
             conf, why = conf_override
         facts.append(Fact(fact_id=fid, dimension=dim, statement=statement, posting_count=count,
-                          evidence_ids=ids, confidence=conf, confidence_reason=why, meaning=meaning))
+                          evidence_ids=ids, confidence=conf, confidence_reason=why, meaning=meaning,
+                          headline=_headline(fid, stats)))
 
     # NB: evidence for whole-sample facts = every analysed posting id
     sample_ids = stats_sample_ids(stats) or all_ids
@@ -388,7 +389,40 @@ def build_facts(stats: MarketStats, role: str, location: str, max_days_old: int,
     return facts
 
 
-# ------------------------------------------------------- plain-English "what this means" (rule-based)
+# ------------------------------------------------------- plain-English headlines and meanings (rule-based)
+def _headline(fid: str, stats: MarketStats) -> str:
+    d, s, k = stats.demand, stats.salary, stats.skills
+    n = max(d.postings_analysed, 1)
+    senior = (d.seniority_mix.get("senior", 0) + d.seniority_mix.get("lead+", 0)) / n
+    junior = d.seniority_mix.get("junior", 0) / n
+    flex = (d.work_mode_mix.get("remote", 0) + d.work_mode_mix.get("hybrid", 0)) / n
+    top = k.top_skills[0].name if k.top_skills else "One skill"
+    return {
+        "demand_volume": ("Plenty of open roles" if n >= 30 else "Some open roles" if n >= 10 else "Very few open roles"),
+        "demand_recency": ("Hiring is happening right now" if d.share_last_14_days >= .6
+                           else "Steady hiring" if d.share_last_14_days >= .3 else "Hiring has slowed"),
+        "top_employers": ("A few employers dominate" if d.top5_employer_share >= .4 else "No single employer dominates"),
+        "seniority_mix": ("Mostly senior openings" if senior >= .4 else "Many junior openings" if junior >= .3
+                          else "Mostly mid-level openings"),
+        "work_mode": ("Flexible work is common" if flex >= .3 else "Mostly on-site roles"),
+        "pay_range": (f"Offer at least {fmt_short(s.p25, s.currency)} to compete" if s.p25 else "What the market pays"),
+        "pay_disclosure": ("Most employers hide the salary" if s.disclosure_share < .4 else "Showing pay is the norm"),
+        "pay_predicted": "Adzuna's salary estimates",
+        "top_skills": "The skills employers ask for most",
+        "lead_skill": f"{top} is the must-have skill",
+    }.get(fid, "")
+
+
+def fmt_short(v: float | None, currency: str) -> str:
+    """Compact money for headlines: INR in lakh / crore, others in k / M (e.g. ₹7.7 L, $145k)."""
+    if v is None:
+        return "n/a"
+    sym = {"INR": "₹", "USD": "$", "GBP": "£", "EUR": "€", "AUD": "A$", "CAD": "C$", "SGD": "S$", "NZD": "NZ$"}.get(currency, currency + " ")
+    if currency == "INR":
+        return f"{sym}{v / 1e7:.1f} Cr" if v >= 1e7 else f"{sym}{v / 1e5:.1f} L".replace(".0 L", " L")
+    if v >= 1e6:
+        return f"{sym}{v / 1e6:.1f}M"
+    return f"{sym}{round(v / 1e3):,}k" if v >= 1e3 else f"{sym}{v:,.0f}"
 def _meaning_volume(n: int) -> str:
     if n >= 100:
         return "A large, active market: many similar ads compete for the same candidates, so yours needs to stand out."
@@ -428,8 +462,8 @@ def _meaning_work_mode(flex: float) -> str:
 
 
 def _meaning_pay(p25, median, currency: str, mixed: bool) -> str:
-    out = (f"To be competitive, offer at least about {fmt_money(p25, currency)}; "
-           f"the median, {fmt_money(median, currency)}, is a safe target.")
+    out = (f"To be competitive, offer at least about {fmt_short(p25, currency)} a year; "
+           f"the middle of the market, {fmt_short(median, currency)}, is a safe target.")
     if mixed:
         out += " Pay varies a lot between postings, so compare with roles of the same seniority before quoting."
     return out
