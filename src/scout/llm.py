@@ -1,8 +1,9 @@
 """LLM access behind one small interface.
 
 ``LLMProvider`` wraps any LangChain chat model ("provider:model" via ``init_chat_model``):
-* ``structured(Schema)``  -> ``with_structured_output(Schema)`` + ``.with_retry`` + ``.with_fallbacks([backup])``
-* ``with_tools(tools)``    -> ``bind_tools(tools)`` + retry + fallback
+* ``structured(Schema)``  -> ``with_structured_output(Schema)``, retried once on malformed output,
+  then the fallback model, under a per-run circuit breaker
+* ``with_tools(tools)``    -> ``bind_tools(tools)`` with the same retry, fallback and breaker
 
 ``ScriptedLLM`` exposes the same interface but answers with the deterministic rules in
 ``heuristics.py``. It powers the keyless offline demo and the test-suite.
@@ -37,23 +38,44 @@ def missing_llm_key(provider: str | None = None) -> str | None:
 
 
 class LLMProvider:
-    """Real LLM: primary model with retry, plus an optional cheaper fallback model."""
+    """Real LLM: a primary model plus an optional cheaper fallback, under a strict time budget.
+
+    Speed rules (a slow or rate-limited model must never stall a run for minutes):
+    * each request has a short timeout (``LLM_TIMEOUT_S``) and no hidden SDK retries;
+    * only malformed output is retried (once); timeouts, 429s and API errors are not;
+    * a per-run circuit breaker: once a model fails for a non-parse reason it is skipped for
+      the rest of the run, and once both have failed every later call goes straight to the
+      rule-based fallback in the calling node.
+    """
 
     def __init__(self, primary, fallback=None, name: str = "llm"):
         self.primary, self.fallback, self.name = primary, fallback, name
+        self.dead: set[str] = set()          # "primary" / "fallback" models skipped for this run
+
+    @staticmethod
+    def _model_kwargs(provider: str) -> dict:
+        kw = {"temperature": config.LLM_TEMPERATURE, "timeout": config.LLM_TIMEOUT_S, "max_retries": config.LLM_MAX_RETRIES}
+        if provider == "gemini":
+            kw["thinking_level"] = config.GEMINI_THINKING_LEVEL   # Gemini 3 thinks at length by default
+        return kw
+
+    @classmethod
+    def _build(cls, provider: str | None, extra: dict) -> "LLMProvider":
+        from langchain.chat_models import init_chat_model
+
+        s = config.llm_settings(provider)
+        kw = {**cls._model_kwargs(s.provider), **extra}
+        primary = init_chat_model(s.model, **kw)
+        backup = init_chat_model(s.fallback, **kw) if s.fallback and s.fallback != s.model else None
+        return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
 
     @classmethod
     def from_env(cls, provider: str | None = None) -> "LLMProvider":
         """Build the chosen provider's main + fallback models (anthropic, openai or gemini)."""
-        from langchain.chat_models import init_chat_model
-
         s = config.llm_settings(provider)
         if s.provider == "gemini" and not os.getenv("GOOGLE_API_KEY") and os.getenv("GEMINI_API_KEY"):
             os.environ["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]
-        kw = {"temperature": config.LLM_TEMPERATURE, "timeout": config.LLM_TIMEOUT_S, "max_retries": config.LLM_MAX_RETRIES}
-        primary = init_chat_model(s.model, **kw)
-        backup = init_chat_model(s.fallback, **kw) if s.fallback and s.fallback != s.model else None
-        return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
+        return cls._build(provider, {})
 
     @classmethod
     def from_key(cls, provider: str, api_key: str) -> "LLMProvider":
@@ -61,26 +83,40 @@ class LLMProvider:
 
         The key is passed straight to the chat model; it is never written to the environment.
         """
-        from langchain.chat_models import init_chat_model
+        return cls._build(provider, {"api_key": api_key})
 
-        s = config.llm_settings(provider)
-        kw = {"temperature": config.LLM_TEMPERATURE, "timeout": config.LLM_TIMEOUT_S,
-              "max_retries": config.LLM_MAX_RETRIES, "api_key": api_key}
-        primary = init_chat_model(s.model, **kw)
-        backup = init_chat_model(s.fallback, **kw) if s.fallback and s.fallback != s.model else None
-        return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
+    def _guarded(self, build) -> Runnable:
+        """Try the primary, then the fallback, skipping any model that already failed this run."""
+        chains = [("primary", build(self.primary))]
+        if self.fallback is not None:
+            chains.append(("fallback", build(self.fallback)))
+
+        def run(inp):
+            last: Exception | None = None
+            for which, chain in chains:
+                if which in self.dead:
+                    continue
+                try:
+                    return chain.invoke(inp)
+                except ValueError as e:          # malformed output: already retried once; try the next model
+                    last = e
+                except Exception as e:  # noqa: BLE001 - timeout, rate limit, auth, model not found
+                    self.dead.add(which)         # don't wait on this model again in this run
+                    last = e
+            raise last or RuntimeError("LLM unavailable for the rest of this run (earlier calls failed)")
+
+        return RunnableLambda(run)
+
+    @staticmethod
+    def _retry_parse(chain: Runnable) -> Runnable:
+        # Retry once on malformed output only (OutputParserException and ValidationError are ValueErrors).
+        return chain.with_retry(stop_after_attempt=2, retry_if_exception_type=(ValueError,))
 
     def structured(self, schema: type) -> Runnable:
-        chain = self.primary.with_structured_output(schema).with_retry(stop_after_attempt=2)
-        if self.fallback is not None:
-            chain = chain.with_fallbacks([self.fallback.with_structured_output(schema).with_retry(stop_after_attempt=2)])
-        return chain
+        return self._guarded(lambda m: self._retry_parse(m.with_structured_output(schema)))
 
     def with_tools(self, tools: Sequence[Any]) -> Runnable:
-        chain = self.primary.bind_tools(tools).with_retry(stop_after_attempt=2)
-        if self.fallback is not None:
-            chain = chain.with_fallbacks([self.fallback.bind_tools(tools).with_retry(stop_after_attempt=2)])
-        return chain
+        return self._guarded(lambda m: self._retry_parse(m.bind_tools(tools)))
 
 
 # ---------------------------------------------------------------------------- scripted

@@ -33,7 +33,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 python cli.py "Engineer, Texas" --offline              # pauses, asks 2 questions, resumes, prints the brief
-pytest -q                                              # 70 tests, no keys or network
+pytest -q                                              # 73 tests, no keys or network
 ```
 
 `--offline` runs the real graph on bundled **synthetic** Adzuna-shaped postings with a rule-based
@@ -227,7 +227,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 | *Good to have:* minimal web UI that handles the pause | `web/` |
 | *Good to have:* second pause to approve or edit the plan | `nodes/search.py::approve_plan` |
 | *Good to have:* parallel batches with `Send` | `extract_skills` |
-| *Good to have:* retries and a fallback model | `.with_retry()` and `.with_fallbacks()` in `llm.py`, plus rule-based fallback |
+| *Good to have:* retries and a fallback model | `llm.py`: one retry on malformed output, then the fallback model, then a rule-based fallback; per-run circuit breaker |
 | *Good to have:* deployable app | `Dockerfile`, `.devcontainer/`; visitors can paste their own keys on the page |
 | *Stretch:* long-term memory with a LangGraph Store | `InMemoryStore`; currency and country remembered per user (`nodes/intake.py`, `nodes/brief.py`) |
 
@@ -241,18 +241,19 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 | Hourly, monthly or missing pay | Annualised; estimates kept apart; band omitted when evidence is too thin |
 | Adzuna 429, 5xx or timeout | Backoff and retry (3 attempts), then a structured error in the run notes; a circuit breaker stops after 3 failures in a row |
 | Bad Adzuna key | Stops at once without pointless broadening; the brief says why |
-| Malformed or failed LLM output | One retry, then the fallback model, then a rule-based fallback; the run notes say which was used |
+| Malformed LLM output | One retry, then the fallback model, then a rule-based fallback; the run notes say which was used |
+| Slow, rate-limited or failing LLM | 30 s cap per call and no hidden retries; a model that fails is skipped for the rest of the run, so a step never waits minutes |
 | LLM invents a number | Rejected by the validator and repaired |
 
 ## Tests
 
 ```bash
-pytest -q        # 70 tests, about 12 seconds, no keys or network
+pytest -q        # 73 tests, about 12 seconds, no keys or network
 ```
 
 The suite uses saved Adzuna-format JSON, `httpx.MockTransport` for API failures, a scripted LLM, and a
-fake LangChain chat model that runs the real `with_structured_output → with_retry → with_fallbacks`
-path. It covers each edge case above, both pauses through the graph and the web API, provider
+fake LangChain chat model that runs the real `with_structured_output` path with retry, fallback and
+the circuit breaker. It covers each edge case above, both pauses through the graph and the web API, provider
 selection, and the number validator. `python scripts/rehearse.py` runs 15 varied requests end to end
 and reports any crash.
 

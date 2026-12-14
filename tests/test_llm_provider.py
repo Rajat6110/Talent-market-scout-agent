@@ -94,3 +94,43 @@ def test_each_provider_builds_a_chat_model(monkeypatch):
     for p in ["anthropic", "openai", "gemini"]:
         llm = LLMProvider.from_env(p)
         assert llm.primary is not None and llm.fallback is not None
+
+
+class TimeoutChat(FakeToolChat):
+    """A model that is down or rate-limited: every call fails with a timeout."""
+
+    def _generate(self, messages, stop=None, run_manager=None, **kw):
+        self.seen += 1
+        raise TimeoutError("simulated 30s timeout")
+
+
+def test_timed_out_model_is_not_retried_and_is_skipped_for_the_rest_of_the_run():
+    """The slow-run bug: a timing-out model was retried and re-tried per call (minutes per step)."""
+    primary = TimeoutChat()
+    good = ("BroadenPlan", {"extra_title_variants": ["BI Analyst"], "wider_location": "Karnataka"})
+    fallback = FakeToolChat(queue=[good, good])
+    llm = LLMProvider(primary, fallback)
+    assert llm.structured(BroadenPlan).invoke("a").wider_location == "Karnataka"
+    assert llm.structured(BroadenPlan).invoke("b").wider_location == "Karnataka"
+    assert primary.seen == 1          # one failed attempt, no retry, then skipped for later calls
+    assert fallback.seen == 2
+
+
+def test_when_both_models_fail_later_calls_fail_instantly():
+    import pytest
+
+    primary, fallback = TimeoutChat(), TimeoutChat()
+    llm = LLMProvider(primary, fallback)
+    for _ in range(3):
+        with pytest.raises(Exception):
+            llm.structured(BroadenPlan).invoke("x")
+    assert primary.seen == 1 and fallback.seen == 1   # the node's rule-based fallback takes over at once
+
+
+def test_gemini_gets_low_thinking_and_short_timeout(monkeypatch):
+    from scout import config
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    llm = LLMProvider.from_env("gemini")
+    assert llm.primary.reasoning_effort == config.GEMINI_THINKING_LEVEL
+    assert llm.primary.timeout == config.LLM_TIMEOUT_S and llm.primary.max_retries == 0

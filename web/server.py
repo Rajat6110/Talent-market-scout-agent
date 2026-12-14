@@ -43,9 +43,8 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 GRAPH = build_graph()                 # one checkpointer + store for the process
 _RUNS: dict[str, dict] = {}           # thread_id -> run settings (mode, provider, ...)
-_LLMS: dict[str, Any] = {}
 _JOBS: dict[str, dict] = {}           # thread_id -> {status, steps, result, error}
-_CTX: dict[str, config.ScoutContext] = {}   # thread_id -> context built with visitor keys (memory only)
+_CTX: dict[str, config.ScoutContext] = {}   # thread_id -> live run context (models, clients, visitor keys); memory only
 _SECRETS: dict[str, list[str]] = {}   # thread_id -> visitor keys, only to scrub them from output
 _LOCK = threading.Lock()
 
@@ -93,10 +92,7 @@ def _context(settings: dict, keys: Optional[RunKeys] = None) -> config.ScoutCont
         if keys.llm_api_key:
             llm = LLMProvider.from_key(provider, keys.llm_api_key)   # this run only, never cached
         else:
-            with _LOCK:
-                if provider not in _LLMS:
-                    _LLMS[provider] = LLMProvider.from_env(provider)
-            llm = _LLMS[provider]
+            llm = LLMProvider.from_env(provider)      # fresh per run: its circuit breaker is per run
         if keys.adzuna_app_id and keys.adzuna_app_key:
             jobs = AdzunaClient(keys.adzuna_app_id, keys.adzuna_app_key)
         else:
@@ -186,9 +182,10 @@ def start_run(body: StartRun) -> dict:
     except Exception as e:  # noqa: BLE001 - e.g. a provider package rejects the key format
         raise HTTPException(400, _scrub(f"Could not set up the model: {type(e).__name__}: {e}",
                                         [v for v in keys.model_dump().values() if v]))
-    if body.mode == "live" and any(keys.model_dump().values()):
-        _CTX[thread_id] = ctx
-        _SECRETS[thread_id] = [v for v in keys.model_dump().values() if v]
+    if body.mode == "live":
+        _CTX[thread_id] = ctx                # resume reuses the same models (and their circuit breaker)
+        if any(keys.model_dump().values()):
+            _SECRETS[thread_id] = [v for v in keys.model_dump().values() if v]
     return _launch(thread_id, lambda on_step: runner.start(GRAPH, body.request.strip(), ctx, thread_id=thread_id,
                                                             overrides=overrides, on_step=on_step))
 

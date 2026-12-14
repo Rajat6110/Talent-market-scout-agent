@@ -21,8 +21,8 @@ writes numbers will eventually invent one.
 node runs them in parallel under a call budget, logging each as a `SearchAttempt`. The tool returns a
 one-line summary to the model and the postings as an artifact, so ad text never bloats the context. API
 failures come back as structured errors that the graph routes on. Skill extraction fans out with `Send`,
-one task per 100 postings. Every LLM call is `with_structured_output(Pydantic)` with `.with_retry()` and
-`.with_fallbacks()`; if both models fail, a rule in `heuristics.py` takes over and the run notes say so.
+one task per 100 postings. Every LLM call is `with_structured_output(Pydantic)`, retried once on malformed output, then
+sent to a fallback model under a per-run circuit breaker; if both models fail, a rule in `heuristics.py` takes over and the run notes say so.
 
 ## Human-in-the-loop
 
@@ -48,9 +48,10 @@ remembers a user's chosen currency across runs.
   the figures then describe a wider market.
 - **Pay period inference** can misread weekly or unusual formats.
 - **Development was mostly offline.** My build environment could not reach Adzuna, so the graph was
-  verified with Adzuna-format fixtures, mocked HTTP failures and a fake chat model (70 tests). Live runs
-  depend on free-tier LLM rate limits; calls now time out at 60 s with one retry so a run fails visibly
-  rather than hanging.
+  verified with Adzuna-format fixtures, mocked HTTP failures and a fake chat model (73 tests). Live runs
+  depend on free-tier LLM rate limits. My first deployed runs took minutes per step because a slow
+  model was retried at several layers; now each call has a 30 s cap, only malformed output is retried,
+  and a per-run circuit breaker skips a model after it fails, so a run stays fast or fails visibly.
 
 ## What's next
 

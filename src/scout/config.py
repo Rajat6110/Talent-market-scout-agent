@@ -36,8 +36,9 @@ def offline_mode() -> bool:
 
 
 LLM_TEMPERATURE = 0.0
-LLM_TIMEOUT_S = 60          # per LLM request; a hung call fails fast and falls back
-LLM_MAX_RETRIES = 1         # SDK-level retries (LangChain .with_retry adds one more attempt)
+LLM_TIMEOUT_S = 30          # per LLM request; a hung or rate-limited call fails fast and falls back
+LLM_MAX_RETRIES = 0         # no hidden SDK retries: a slow model is skipped, not waited on again
+GEMINI_THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "low")   # Gemini 3 defaults to long thinking
 
 # Supported LLM providers. Pick one with LLM_PROVIDER (anthropic | openai | gemini | auto).
 # "auto" uses the first provider whose API key is set. Each provider's main and fallback
