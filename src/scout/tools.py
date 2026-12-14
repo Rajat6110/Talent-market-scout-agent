@@ -126,6 +126,13 @@ class AdzunaClient:
         self._max_attempts = max_attempts
         self._backoff = backoff_multiplier
 
+    def _scrub(self, text: str) -> str:
+        """Remove the credentials from an error message (httpx errors include the full URL)."""
+        for secret in (self.app_key, self.app_id):
+            if secret:
+                text = text.replace(secret, "***")
+        return text
+
     def _get(self, url: str, params: dict) -> dict:
         @retry(
             retry=retry_if_exception(_is_retryable),
@@ -159,14 +166,14 @@ class AdzunaClient:
             data = self._get(url, params)
         except RetryError as e:  # retries exhausted
             last = e.last_attempt.exception() if e.last_attempt else None
-            return JobsResult(error=f"Jobs API failed after {self._max_attempts} attempts ({last})")
+            return JobsResult(error=self._scrub(f"Jobs API failed after {self._max_attempts} attempts ({last})"))
         except httpx.HTTPStatusError as e:
             code = e.response.status_code
             fatal = code in (401, 403)
             msg = "Adzuna rejected the credentials (check ADZUNA_APP_ID / ADZUNA_APP_KEY)" if fatal else f"HTTP {code}"
             return JobsResult(error=msg, fatal=fatal)
         except (ValueError, httpx.HTTPError) as e:
-            return JobsResult(error=f"Jobs API error: {e}")
+            return JobsResult(error=self._scrub(f"Jobs API error: {e}"))
         q = f"{what} | {where or country}"
         postings = [p for r in data.get("results", []) if (p := normalise_posting(r, country, q))]
         return JobsResult(postings=postings, total_available=data.get("count"))

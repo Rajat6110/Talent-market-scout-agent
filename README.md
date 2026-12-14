@@ -32,7 +32,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 python cli.py "Engineer, Texas" --offline              # pauses, asks 2 questions, resumes, prints the brief
-pytest -q                                              # 67 tests, no keys or network
+pytest -q                                              # 70 tests, no keys or network
 ```
 
 `--offline` runs the real graph on bundled **synthetic** Adzuna-shaped postings with a rule-based
@@ -77,6 +77,13 @@ One page: type the request, answer the questions, optionally review the plan, re
 progress shows each graph step as it runs. Any LLM or API failure is shown in a red notice on the
 brief instead of a silent spinner. A Live/Demo switch runs the same graph on synthetic data when no
 keys are set.
+
+**Keys on the page.** Under *Use your own keys* a visitor can paste an Adzuna app ID and key and a
+key for the chosen model, so a deployed copy works without any keys on the server. The keys stay in
+that browser tab (`sessionStorage`), are sent only with that visitor's runs, and are used to build
+that run's clients. The server keeps them in memory until the run ends and never writes them to disk,
+logs, checkpoints or responses; any error text that contains a key is scrubbed. Server keys in `.env`
+still work as before.
 
 ---
 
@@ -220,7 +227,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 | *Good to have:* second pause to approve or edit the plan | `nodes/search.py::approve_plan` |
 | *Good to have:* parallel batches with `Send` | `extract_skills` |
 | *Good to have:* retries and a fallback model | `.with_retry()` and `.with_fallbacks()` in `llm.py`, plus rule-based fallback |
-| *Good to have:* deployable app | `Dockerfile`, `.devcontainer/` |
+| *Good to have:* deployable app | `Dockerfile`, `.devcontainer/`; visitors can paste their own keys on the page |
 | *Stretch:* long-term memory with a LangGraph Store | `InMemoryStore`; currency and country remembered per user (`nodes/intake.py`, `nodes/brief.py`) |
 
 ## Robustness
@@ -239,7 +246,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 ## Tests
 
 ```bash
-pytest -q        # 67 tests, about 10 seconds, no keys or network
+pytest -q        # 70 tests, about 12 seconds, no keys or network
 ```
 
 The suite uses saved Adzuna-format JSON, `httpx.MockTransport` for API failures, a scripted LLM, and a

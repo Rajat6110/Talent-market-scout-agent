@@ -8,6 +8,10 @@ Endpoints
     GET  /api/runs/{thread_id}           poll: progress steps, then the brief or a pause (questions / plan)
     POST /api/runs/{thread_id}/resume    answer a pause; the run continues in the background
 
+Keys: the server's own ``.env`` keys are used by default. The page can also send keys with a run
+(``StartRun.keys``) so a visitor can use their own Adzuna and LLM keys. Those keys live only in this
+process's memory for that run: they are not written to disk, logged, checkpointed or returned.
+
 Each run is a LangGraph thread. A pause is ``interrupt()`` saved by the MemorySaver under
 that ``thread_id``; ``resume`` continues it with ``Command(resume=...)``.
 """
@@ -41,7 +45,19 @@ GRAPH = build_graph()                 # one checkpointer + store for the process
 _RUNS: dict[str, dict] = {}           # thread_id -> run settings (mode, provider, ...)
 _LLMS: dict[str, Any] = {}
 _JOBS: dict[str, dict] = {}           # thread_id -> {status, steps, result, error}
+_CTX: dict[str, config.ScoutContext] = {}   # thread_id -> context built with visitor keys (memory only)
+_SECRETS: dict[str, list[str]] = {}   # thread_id -> visitor keys, only to scrub them from output
 _LOCK = threading.Lock()
+
+
+class RunKeys(BaseModel):
+    """Keys a visitor types into the page. Used for one run, kept in memory only."""
+    adzuna_app_id: Optional[str] = Field(default=None, max_length=200)
+    adzuna_app_key: Optional[str] = Field(default=None, max_length=200)
+    llm_api_key: Optional[str] = Field(default=None, max_length=500)
+
+    def clean(self) -> "RunKeys":
+        return RunKeys(**{k: (v.strip() or None) if isinstance(v, str) else None for k, v in self.model_dump().items()})
 
 
 class StartRun(BaseModel):
@@ -53,32 +69,56 @@ class StartRun(BaseModel):
     seniority: Optional[Literal["junior", "mid", "senior", "lead"]] = None
     work_mode: Optional[Literal["onsite", "hybrid", "remote"]] = None
     currency: Optional[str] = Field(default=None, max_length=3)
+    keys: Optional[RunKeys] = None
 
 
 class Resume(BaseModel):
     answer: Any
 
 
-def _live_problems(provider: Optional[str]) -> list[str]:
+def _live_problems(provider: Optional[str], keys: Optional[RunKeys] = None) -> list[str]:
+    keys = keys or RunKeys()
     problems = []
-    if not all(config.adzuna_credentials()):
+    if not ((keys.adzuna_app_id and keys.adzuna_app_key) or all(config.adzuna_credentials())):
         problems.append("ADZUNA_APP_ID / ADZUNA_APP_KEY")
-    if key := missing_llm_key(provider):
+    if not keys.llm_api_key and (key := missing_llm_key(provider)):
         problems.append(key)
     return problems
 
 
-def _context(settings: dict) -> config.ScoutContext:
+def _context(settings: dict, keys: Optional[RunKeys] = None) -> config.ScoutContext:
+    keys = keys or RunKeys()
     if settings["mode"] == "live":
         provider = config.llm_settings(settings["provider"]).provider
-        with _LOCK:
-            if provider not in _LLMS:
-                _LLMS[provider] = LLMProvider.from_env(provider)
-        app_id, app_key = config.adzuna_credentials()
-        llm, jobs = _LLMS[provider], AdzunaClient(app_id, app_key)
+        if keys.llm_api_key:
+            llm = LLMProvider.from_key(provider, keys.llm_api_key)   # this run only, never cached
+        else:
+            with _LOCK:
+                if provider not in _LLMS:
+                    _LLMS[provider] = LLMProvider.from_env(provider)
+            llm = _LLMS[provider]
+        if keys.adzuna_app_id and keys.adzuna_app_key:
+            jobs = AdzunaClient(keys.adzuna_app_id, keys.adzuna_app_key)
+        else:
+            jobs = AdzunaClient(*config.adzuna_credentials())
     else:
         llm, jobs = ScriptedLLM(), FixtureJobsClient()
     return config.ScoutContext(user_id=settings["user_id"], require_plan_approval=settings["approve_plan"], llm=llm, jobs=jobs)
+
+
+def _scrub(value: Any, secrets: list[str]) -> Any:
+    """Replace any visitor-supplied key that shows up in an error or a brief with ***."""
+    if not secrets:
+        return value
+    if isinstance(value, str):
+        for s in secrets:
+            value = value.replace(s, "***")
+        return value
+    if isinstance(value, list):
+        return [_scrub(v, secrets) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrub(v, secrets) for k, v in value.items()}
+    return value
 
 
 def _payload(res: runner.StepResult) -> dict:
@@ -95,14 +135,18 @@ def _launch(thread_id: str, work) -> dict:
     """Run ``work(on_step)`` in a background thread; progress lines land in ``_JOBS``."""
     job = {"status": "running", "steps": [], "result": None, "error": None}
     _JOBS[thread_id] = job
+    secrets = [s for s in _SECRETS.get(thread_id, []) if s and len(s) >= 4]
 
     def target():
         try:
-            res = work(job["steps"].append)
-            job["result"] = _payload(res)
+            res = work(lambda line: job["steps"].append(_scrub(line, secrets)))
+            job["result"] = _scrub(_payload(res), secrets)
             job["status"] = job["result"]["status"]
         except Exception as e:  # noqa: BLE001 - surface any failure to the page instead of hanging
-            job["status"], job["error"] = "error", f"{type(e).__name__}: {e}"
+            job["status"], job["error"] = "error", _scrub(f"{type(e).__name__}: {e}", secrets)
+        if job["status"] != "needs_input":       # run over: forget the visitor's keys
+            _CTX.pop(thread_id, None)
+            _SECRETS.pop(thread_id, None)
 
     threading.Thread(target=target, daemon=True).start()
     return {"thread_id": thread_id, "status": "running", "steps": []}
@@ -122,19 +166,29 @@ def get_config() -> dict:
                       for p, spec in config.PROVIDERS.items()],
         "default_provider": default,
         "adzuna_ready": all(config.adzuna_credentials()),
+        "accepts_keys": True,
         "live_available": not _live_problems(default),
     }
 
 
 @app.post("/api/runs")
 def start_run(body: StartRun) -> dict:
-    if body.mode == "live" and (problems := _live_problems(body.provider)):
-        raise HTTPException(400, f"Live mode needs {', '.join(problems)} on the server. Use demo mode or add the keys.")
-    settings = body.model_dump()
+    keys = (body.keys or RunKeys()).clean()
+    if body.mode == "live" and (problems := _live_problems(body.provider, keys)):
+        raise HTTPException(400, f"Live mode needs {', '.join(problems)}. Add them under 'Use your own keys', "
+                                 "or on the server, or use demo data.")
+    settings = body.model_dump(exclude={"keys"})      # keys are never stored with the run settings
     thread_id = f"run-{uuid.uuid4().hex[:10]}"
     _RUNS[thread_id] = settings
     overrides = {"seniority": body.seniority, "work_mode": body.work_mode, "currency": body.currency}
-    ctx = _context(settings)
+    try:
+        ctx = _context(settings, keys)
+    except Exception as e:  # noqa: BLE001 - e.g. a provider package rejects the key format
+        raise HTTPException(400, _scrub(f"Could not set up the model: {type(e).__name__}: {e}",
+                                        [v for v in keys.model_dump().values() if v]))
+    if body.mode == "live" and any(keys.model_dump().values()):
+        _CTX[thread_id] = ctx
+        _SECRETS[thread_id] = [v for v in keys.model_dump().values() if v]
     return _launch(thread_id, lambda on_step: runner.start(GRAPH, body.request.strip(), ctx, thread_id=thread_id,
                                                             overrides=overrides, on_step=on_step))
 
@@ -162,5 +216,5 @@ def resume_run(thread_id: str, body: Resume) -> dict:
     snap = GRAPH.get_state({"configurable": {"thread_id": thread_id}})
     if not snap.next:
         raise HTTPException(409, "This run has already finished.")
-    ctx = _context(settings)
+    ctx = _CTX.get(thread_id) or _context(settings)
     return _launch(thread_id, lambda on_step: runner.resume(GRAPH, thread_id, body.answer, ctx, on_step=on_step))

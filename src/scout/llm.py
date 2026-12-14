@@ -55,6 +55,21 @@ class LLMProvider:
         backup = init_chat_model(s.fallback, **kw) if s.fallback and s.fallback != s.model else None
         return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
 
+    @classmethod
+    def from_key(cls, provider: str, api_key: str) -> "LLMProvider":
+        """Same as ``from_env`` but with a key supplied for one run (the web page's key form).
+
+        The key is passed straight to the chat model; it is never written to the environment.
+        """
+        from langchain.chat_models import init_chat_model
+
+        s = config.llm_settings(provider)
+        kw = {"temperature": config.LLM_TEMPERATURE, "timeout": config.LLM_TIMEOUT_S,
+              "max_retries": config.LLM_MAX_RETRIES, "api_key": api_key}
+        primary = init_chat_model(s.model, **kw)
+        backup = init_chat_model(s.fallback, **kw) if s.fallback and s.fallback != s.model else None
+        return cls(primary, backup, name=s.model + (f" (fallback {s.fallback})" if backup else ""))
+
     def structured(self, schema: type) -> Runnable:
         chain = self.primary.with_structured_output(schema).with_retry(stop_after_attempt=2)
         if self.fallback is not None:

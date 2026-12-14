@@ -53,6 +53,19 @@
           <label>Report pay in<select id="currency"><option value="">Local currency</option><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option><option>SGD</option></select></label>
         </div>
       </details>
+      <details class="more" id="keys-box">
+        <summary>Use your own keys</summary>
+        <p class="hint">For live data without keys on the server. Keys stay in this browser tab and are sent only with
+          your runs. The server keeps them in memory for that run and never saves or logs them.</p>
+        <div class="more-grid">
+          <label>Adzuna app ID<input id="k-adzuna-id" type="password" autocomplete="off" spellcheck="false"></label>
+          <label>Adzuna app key<input id="k-adzuna-key" type="password" autocomplete="off" spellcheck="false"></label>
+          <label><span id="k-llm-label">Model API key</span><input id="k-llm" type="password" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <p class="hint">Free Adzuna key: <a href="https://developer.adzuna.com/" target="_blank" rel="noopener">developer.adzuna.com</a>.
+          Gemini key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+          <button type="button" class="linkish" id="k-clear">Forget keys</button></p>
+      </details>
       <p id="mode-note" class="note"></p>
     </form>
 

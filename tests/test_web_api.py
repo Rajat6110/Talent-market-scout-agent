@@ -1,4 +1,5 @@
 """FastAPI backend: start -> pause -> resume on the same thread -> brief."""
+import json
 import pytest
 from fastapi.testclient import TestClient
 
@@ -58,3 +59,53 @@ def test_live_without_keys_is_a_clear_400(client):
 def test_unknown_thread_404(client):
     assert client.post("/api/runs/nope/resume", json={"answer": "x"}).status_code == 404
     assert client.get("/api/runs/nope").status_code == 404
+
+
+# ---------------------------------------------------------------- visitor-supplied keys
+def test_live_with_typed_keys_uses_them_and_never_returns_them(client, monkeypatch):
+    """Keys typed on the page build this run's clients, and never appear in any response."""
+    import web.server as server
+    from scout.llm import ScriptedLLM
+    from scout.tools import FixtureJobsClient
+
+    seen = {}
+
+    def fake_from_key(provider, api_key):
+        seen["llm"] = (provider, api_key)
+        return ScriptedLLM()
+
+    class FakeAdzuna(FixtureJobsClient):
+        def __init__(self, app_id, app_key):
+            super().__init__()
+            seen["adzuna"] = (app_id, app_key)
+
+    monkeypatch.setattr(server.LLMProvider, "from_key", staticmethod(fake_from_key))
+    monkeypatch.setattr(server, "AdzunaClient", FakeAdzuna)
+    keys = {"adzuna_app_id": "id-SECRET-1", "adzuna_app_key": "key-SECRET-2", "llm_api_key": "llm-SECRET-3"}
+    r = client.post("/api/runs", json={"request": "Data Analyst, Bangalore", "mode": "live", "provider": "gemini", "keys": keys})
+    assert r.status_code == 200, r.text
+    done = wait(client, r)
+    assert done["status"] == "done"
+    assert seen == {"llm": ("gemini", "llm-SECRET-3"), "adzuna": ("id-SECRET-1", "key-SECRET-2")}
+    assert "SECRET" not in json.dumps(done) + json.dumps(r.json())
+    assert "keys" not in server._RUNS[done["thread_id"]]          # not kept with the run settings
+    assert done["thread_id"] not in server._CTX                    # forgotten once the run ends
+
+
+def test_live_with_only_some_keys_is_a_clear_400(client):
+    r = client.post("/api/runs", json={"request": "Data Analyst, Bangalore", "mode": "live", "provider": "gemini",
+                                       "keys": {"llm_api_key": "x" * 20}})
+    assert r.status_code == 400
+    assert "ADZUNA" in r.json()["detail"] and "GOOGLE_API_KEY" not in r.json()["detail"]
+
+
+def test_adzuna_errors_never_contain_the_key():
+    import httpx
+    from scout.tools import AdzunaClient
+
+    def boom(request):
+        raise httpx.ConnectError(f"failed for {request.url}")
+
+    c = AdzunaClient("my-app-id", "my-app-key", transport=httpx.MockTransport(boom), max_attempts=1, backoff_multiplier=0)
+    res = c.search("data analyst", "Bangalore", "in", 30, 1)
+    assert res.error and "my-app-key" not in res.error and "my-app-id" not in res.error

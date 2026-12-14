@@ -29,27 +29,64 @@
     return data;
   }
 
+  // ---------- visitor keys: kept in sessionStorage (this tab only), sent with each run
+  const keyFields = { adzuna_app_id: "#k-adzuna-id", adzuna_app_key: "#k-adzuna-key", llm_api_key: "#k-llm" };
+  const keyStoreName = () => "scout-key-" + ($("#provider").value || "llm");
+  function loadKeys() {
+    $("#k-adzuna-id").value = sessionStorage.getItem("scout-key-adzuna-id") || "";
+    $("#k-adzuna-key").value = sessionStorage.getItem("scout-key-adzuna-key") || "";
+    $("#k-llm").value = sessionStorage.getItem(keyStoreName()) || "";
+    const prov = cfg?.providers.find((p) => p.id === $("#provider").value);
+    $("#k-llm-label").textContent = prov ? `${prov.label.replace(/ \(.*\)$/, "")} API key` : "Model API key";
+  }
+  function saveKeys() {
+    sessionStorage.setItem("scout-key-adzuna-id", $("#k-adzuna-id").value.trim());
+    sessionStorage.setItem("scout-key-adzuna-key", $("#k-adzuna-key").value.trim());
+    sessionStorage.setItem(keyStoreName(), $("#k-llm").value.trim());
+  }
+  function typedKeys() {
+    const k = {};
+    for (const [name, sel] of Object.entries(keyFields)) { const v = $(sel).value.trim(); if (v) k[name] = v; }
+    return Object.keys(k).length ? k : null;
+  }
+  function keysComplete() {
+    const k = typedKeys() || {};
+    const prov = cfg?.providers.find((p) => p.id === $("#provider").value);
+    const adzuna = (k.adzuna_app_id && k.adzuna_app_key) || cfg?.adzuna_ready;
+    const llm = k.llm_api_key || prov?.has_key;
+    return Boolean(adzuna && llm);
+  }
+  ["#k-adzuna-id", "#k-adzuna-key", "#k-llm"].forEach((sel) => $(sel).addEventListener("input", () => { saveKeys(); updateNote(); }));
+  $("#k-clear").addEventListener("click", () => {
+    Object.keys(sessionStorage).filter((k) => k.startsWith("scout-key-")).forEach((k) => sessionStorage.removeItem(k));
+    loadKeys(); updateNote();
+  });
+
   // ---------- config: providers and live/demo availability
   async function loadConfig() {
     cfg = await api("/api/config");
     const sel = $("#provider");
     sel.innerHTML = cfg.providers.map((p) =>
-      `<option value="${p.id}" ${p.id === cfg.default_provider ? "selected" : ""}>${esc(p.label)}${p.has_key ? "" : " (no key)"}</option>`).join("");
-    const live = form.querySelector('input[value="live"]');
-    if (cfg.live_available) { live.checked = true; } else { live.disabled = true; }
+      `<option value="${p.id}" ${p.id === cfg.default_provider ? "selected" : ""}>${esc(p.label)}</option>`).join("");
+    if (!cfg.providers.some((p) => p.has_key) && cfg.providers.some((p) => p.id === "gemini")) sel.value = "gemini";
+    loadKeys();
+    if (cfg.live_available || keysComplete()) form.querySelector('input[value="live"]').checked = true;
     updateNote();
   }
   function updateNote() {
     const mode = form.mode.value, prov = cfg?.providers.find((p) => p.id === $("#provider").value);
     let note = "";
-    if (mode === "demo") note = "Demo data uses synthetic sample postings and a rule-based model, so figures are illustrative only.";
-    else if (prov && !prov.has_key) note = `${prov.label} has no API key on the server. Pick another model or add the key.`;
-    else if (prov) note = `Live: Adzuna postings, ${prov.model}.`;
-    if (!cfg?.live_available && mode === "demo") note += " Live data needs Adzuna and LLM keys on the server.";
+    if (mode === "demo") {
+      note = "Demo data uses synthetic sample postings and a rule-based model, so figures are illustrative only.";
+      if (!cfg?.live_available) note += " For live data, add keys under 'Use your own keys'.";
+    } else if (!keysComplete()) {
+      note = "Live data needs an Adzuna app ID and key and a key for the chosen model. Add them under 'Use your own keys'.";
+      $("#keys-box").open = true;
+    } else if (prov) note = `Live: Adzuna postings, ${String(prov.model).replace(/^[a-z_]+:/, "")}.`;
     $("#mode-note").textContent = note;
     $("#provider").disabled = mode === "demo";
   }
-  form.addEventListener("change", updateNote);
+  form.addEventListener("change", (e) => { if (e.target.id === "provider") loadKeys(); updateNote(); });
 
   // ---------- start
   form.addEventListener("submit", async (e) => {
@@ -60,7 +97,8 @@
     pauseEl.hidden = true; briefEl.hidden = true; sawQuestions = false;
     setSteps("request");
     await run(() => api("/api/runs", { request, mode: form.mode.value, provider: $("#provider").value, approve_plan: $("#approve").checked, user_id: userId,
-      seniority: $("#seniority").value || null, work_mode: $("#workmode").value || null, currency: $("#currency").value || null }),
+      seniority: $("#seniority").value || null, work_mode: $("#workmode").value || null, currency: $("#currency").value || null,
+      keys: form.mode.value === "live" ? typedKeys() : null }),
       "Reading the request and the market…");
   });
 
@@ -220,7 +258,7 @@
     if (!bad.length) return "";
     return `<div class="problem-note"><b>Some steps did not work as intended, so parts of this brief use simple rules or partial data.</b>
       <ul>${bad.slice(0, 4).map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
-      Check the API keys and the model name on the server, then run again.</div>`;
+      Check the API keys and the model name, then run again.</div>`;
   }
 
   function insightsHtml(b) {

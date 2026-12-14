@@ -48,7 +48,7 @@ remembers a user's chosen currency across runs.
   the figures then describe a wider market.
 - **Pay period inference** can misread weekly or unusual formats.
 - **Development was mostly offline.** My build environment could not reach Adzuna, so the graph was
-  verified with Adzuna-format fixtures, mocked HTTP failures and a fake chat model (67 tests). Live runs
+  verified with Adzuna-format fixtures, mocked HTTP failures and a fake chat model (70 tests). Live runs
   depend on free-tier LLM rate limits; calls now time out at 60 s with one retry so a run fails visibly
   rather than hanging.
 

@@ -47,6 +47,9 @@ button.ghost:hover { border-color: var(--ink); }
 .more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; }
 .more-grid label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
 .more-grid select { padding: 8px; border: 1px solid var(--contour); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.more-grid input { padding: 8px; border: 1px solid var(--contour); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; }
+.hint { color: var(--muted); font-size: .86rem; margin: 10px 0 0; max-width: 70ch; }
+.linkish { background: none; border: 0; padding: 0; margin-left: 8px; color: var(--cobalt); text-decoration: underline; cursor: pointer; font: inherit; }
 .note { color: var(--muted); font-size: .88rem; margin: 12px 0 0; }
 .note:empty { display: none; }
 
