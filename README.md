@@ -19,7 +19,7 @@ and Markdown. Every number in the brief is computed in Python and lists the post
 | **Live app** | <https://talent-market-scout-1he9.onrender.com> (paste your own keys under *Use your own keys*, or use Demo data; the free instance sleeps when idle, so the first load can take about a minute) |
 | **Write-up (1 page)** | [docs/WRITEUP.md](docs/WRITEUP.md) |
 | **Sample runs** | [samples/](samples/) |
-| **Demo walkthrough** | *add the video link here* · [script](docs/DEMO_SCRIPT.md) |
+| **Demo walkthrough** | *add the video link here* |
 | **Graph source** | [src/scout/graph.py](src/scout/graph.py) · [docs/graph.mmd](docs/graph.mmd) |
 
 ---
@@ -39,6 +39,93 @@ pytest -q                                              # 78 tests, no keys or ne
 `--offline` runs the real graph on bundled **synthetic** Adzuna-shaped postings with a rule-based
 stand-in for the LLM. It exercises every node, pause and retry, but its figures are illustrative,
 not market data. For real briefs, add keys (below).
+
+## Run it locally, step by step
+
+You need Python 3.10 or newer and Git. Commands are shown for **Windows (PowerShell)** and
+**macOS / Linux**.
+
+**1. Get the code**
+
+```bash
+git clone https://github.com/Rajat6110/Talent-market-scout-agent.git
+cd Talent-market-scout-agent
+```
+
+**2. Create a virtual environment and install**
+
+```powershell
+# Windows (PowerShell)
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope Process Bypass
+pip install -r requirements.txt
+```
+
+```bash
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**3. Check it works without any keys**
+
+```bash
+pytest -q                                   # 78 tests, all APIs mocked
+python cli.py "Engineer, Texas" --offline   # synthetic data: asks 2 questions, then prints a brief
+```
+
+**4. Add your keys**
+
+```powershell
+copy .env.example .env      # Windows
+```
+
+```bash
+cp .env.example .env        # macOS / Linux
+```
+
+Open `.env` and fill in `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` and one LLM key (for example
+`GOOGLE_API_KEY`). `.env` is git-ignored. See [Setup with real data](#setup-with-real-data).
+
+**5. Run a real request in the terminal**
+
+```bash
+python cli.py "Data Analyst, Bangalore"     # clear request: no questions
+python cli.py "Engineer, Texas"             # ambiguous: answer the questions it asks
+```
+
+**6. Or use the web app**
+
+```bash
+uvicorn web.server:app --reload             # then open http://localhost:8000
+```
+
+Click **Start scouting**, type a request, answer any questions, and read the brief. The page
+starts on **Demo data** (no keys needed); pick **Live data** to use your keys.
+
+**7. Regenerate the two required samples with live data**
+
+```powershell
+.\scripts\make_samples.ps1                # Windows
+```
+
+```bash
+bash scripts/make_samples.sh               # macOS / Linux
+```
+
+Each run writes `brief.json`, `brief.md` and `questions.md` into
+`samples/clear_data_analyst_bangalore/` and `samples/ambiguous_engineer_texas/`.
+
+## Screenshots
+
+These were taken in Demo mode (synthetic data), so the figures are illustrative.
+
+| | |
+|---|---|
+| **Intro: the agent's steps animate once**<br>![Intro](docs/images/01-intro.png) | **Key features**<br>![Features](docs/images/02-features.png) |
+| **The request form, with optional keys**<br>![Request](docs/images/03-request.png) | **Ambiguous request: the agent pauses and asks**<br>![Questions](docs/images/04-questions.png) |
+| **The brief: outlook, pay band, skills to lead with**<br>![Brief](docs/images/05-brief.png) | **Findings in plain English, with confidence tags**<br>![Findings](docs/images/06-findings.png) |
 
 ## Setup with real data
 
