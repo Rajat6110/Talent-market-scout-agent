@@ -4,120 +4,137 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Talent Market Scout</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <meta name="description" content="Name a role and a city. The agent reads job postings and tells you who is hiring, what they pay, which skills they want and how hard the role will be to fill.">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <section class="intro" id="intro">
-    <div class="wrap intro-grid">
-      <div class="copy">
-        <h1>Talent Market Scout</h1>
-        <p class="lede">Name a role and a city. The agent asks about anything unclear, reads real job postings, and writes a market brief a recruiter can hand to a client.</p>
-        <div><button class="start" id="start" type="button">Start scouting</button>
-          <span class="start-note">About a minute with live data, a few seconds with demo data</span></div>
-      </div>
-      <svg class="agent" viewBox="0 0 460 470" role="img" aria-label="The agent's steps: read the request, ask if unclear, plan, fetch postings, broaden if too few, analyse, write the brief">
-        <path class="edge" d="M150 62 V92" style="animation-delay:.3s"/>
-        <path class="edge" d="M150 142 V172" style="animation-delay:.9s"/>
-        <path class="edge" d="M150 222 V252" style="animation-delay:1.5s"/>
-        <path class="edge" d="M150 302 V332" style="animation-delay:2.1s"/>
-        <path class="edge" d="M150 382 V412" style="animation-delay:2.7s"/>
-        <path class="loop" d="M250 117 C330 117 330 37 250 37"/>
-        <text class="loop-label" x="338" y="82">ask, then resume</text>
-        <path class="loop" d="M250 277 C330 277 330 197 250 197"/>
-        <text class="loop-label" x="338" y="242">too few? broaden</text>
-        <text class="loop-label" x="338" y="258">(at most twice)</text>
-        <path class="flow" d="M150 62 V412" id="flow"/>
-        <g class="node"><rect x="50" y="12" width="200" height="50" rx="10"/><text x="70" y="35">Read the request</text><text class="sub" x="70" y="52">role, city, details</text></g>
-        <g class="node pause-node" style="animation-delay:.6s"><rect x="50" y="92" width="200" height="50" rx="10"/><text x="70" y="115">Clear enough?</text><text class="sub" x="70" y="132">if not, pause and ask you</text></g>
-        <g class="node" style="animation-delay:1.2s"><rect x="50" y="172" width="200" height="50" rx="10"/><text x="70" y="195">Plan the search</text><text class="sub" x="70" y="212">titles, place, dates</text></g>
-        <g class="node" style="animation-delay:1.8s"><rect x="50" y="252" width="200" height="50" rx="10"/><text x="70" y="275">Fetch real postings</text><text class="sub" x="70" y="292">Adzuna, via tool calls</text></g>
-        <g class="node" style="animation-delay:2.4s"><rect x="50" y="332" width="200" height="50" rx="10"/><text x="70" y="355">Analyse in batches</text><text class="sub" x="70" y="372">demand, pay, skills</text></g>
-        <g class="node" style="animation-delay:3.0s"><rect x="50" y="412" width="200" height="50" rx="10"/><text x="70" y="435">Write the brief</text><text class="sub" x="70" y="452">findings, outlook, notes</text></g>
-      </svg>
-    </div>
-  </section>
+  <canvas id="city" aria-hidden="true"></canvas>
+  <div id="labels" aria-hidden="true">
+    <span data-for="ask" data-at="-21,35.5,0">Software</span><span data-for="ask" data-at="0,35.5,0">Civil</span><span data-for="ask" data-at="21,35.5,0">Mechanical</span>
+    <span data-for="pay" data-at="10,30,0" class="right">Middle half of offers</span>
+    <span data-for="skill" data-at="-32,39,0" class="left">SQL</span><span data-for="skill" data-at="-32,31.8,0" class="left">Python</span><span data-for="skill" data-at="-32,24.6,0" class="left">Excel</span><span data-for="skill" data-at="-32,17.4,0" class="left">Power BI</span><span data-for="skill" data-at="-32,10.2,0" class="left">Tableau</span>
+  </div>
 
-  <section class="features" id="features">
+  <div class="film" id="intro" role="dialog" aria-modal="true" aria-label="Intro film" hidden>
+    <video id="intro-video" muted playsinline preload="none" data-large="/static/media/intro.mp4" data-small="/static/media/intro-720.mp4"
+           aria-label="A city at night where every light is a job posting. The matching lights gather into a pay curve, then skill bars, then the name Talent Market Scout."></video>
+    <button type="button" class="skip" id="intro-skip">Skip intro</button>
+    <div class="film-bar"><i id="intro-bar"></i></div>
+  </div>
+
+  <header class="top wrap">
+    <a class="brand" href="#hero">Talent Market Scout</a>
+    <nav>
+      <button type="button" id="watch-intro">Watch the intro</button>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/Rajat6110/Talent-market-scout-agent" target="_blank" rel="noopener">Code</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="hero">
     <div class="wrap">
-      <h2 class="reveal">What the agent does</h2>
-      <p class="reveal">Built with LangGraph and LangChain. The model makes the judgement calls; every number is computed in code from the postings.</p>
-      <ul class="feat-grid">
-        <li class="feat reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></span>
-          <h3>Asks when it's unsure</h3><p>"Engineer, Texas" is vague, so it pauses with 1 to 3 questions and carries on from the same point with your answers.</p></li>
-        <li class="feat reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg></span>
-          <h3>Reads real job postings</h3><p>The model decides which searches to run against the Adzuna jobs API, then duplicates are removed.</p></li>
-        <li class="feat reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6M11 8v6"/></svg></span>
-          <h3>Widens the search if needed</h3><p>Too few postings? It adds similar titles, then a wider area, at most twice, and says so in the brief.</p></li>
-        <li class="feat reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
-          <h3>Numbers you can trace</h3><p>Pay, demand and skill figures are calculated in Python, and every finding lists the postings behind it.</p></li>
-        <li class="feat reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></span>
-          <h3>A brief a client can read</h3><p>Findings with confidence tags, a salary band, the skills to lead with, and a hiring outlook, as a page, Markdown or JSON.</p></li>
-        <li class="feat reveal"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg></span>
-          <h3>Remembers your preferences</h3><p>Pick a currency once and it is used on your next runs too, through LangGraph's long-term memory.</p></li>
-      </ul>
+      <h1><span class="line"><span>Know the market</span></span> <span class="line"><span>before you post the job.</span></span></h1>
+      <p class="lede">Name a role and a city. The agent asks about anything unclear, reads job postings, and writes a market brief you can hand to a client.</p>
+
+      <form id="request-form" class="console" autocomplete="off">
+        <label for="request" class="field-label">Role and city</label>
+        <div class="request-row">
+          <input id="request" name="request" type="text" required maxlength="300" placeholder="Data Analyst, Bangalore">
+          <button type="submit" class="primary" id="go">Scout the market</button>
+        </div>
+        <p class="try">Try <button type="button" data-try="Data Analyst, Bangalore">Data Analyst, Bangalore</button> <button type="button" data-try="Engineer, Texas">Engineer, Texas</button> <button type="button" data-try="Actuary, Kochi">Actuary, Kochi</button></p>
+        <div class="options">
+          <fieldset class="seg" aria-label="Data and model">
+            <label><input type="radio" name="mode" value="live"> Live data</label>
+            <label><input type="radio" name="mode" value="demo" checked> Demo data</label>
+          </fieldset>
+          <label class="inline">Model
+            <select id="provider"></select>
+          </label>
+          <label class="inline check"><input type="checkbox" id="approve"> Review the search plan before fetching</label>
+        </div>
+        <details class="more">
+          <summary>Optional details</summary>
+          <div class="more-grid">
+            <label>Seniority<select id="seniority"><option value="">Any</option><option>junior</option><option>mid</option><option>senior</option><option>lead</option></select></label>
+            <label>Work mode<select id="workmode"><option value="">Any</option><option>onsite</option><option>hybrid</option><option>remote</option></select></label>
+            <label>Report pay in<select id="currency"><option value="">Local currency</option><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option><option>SGD</option></select></label>
+          </div>
+        </details>
+        <details class="more" id="keys-box">
+          <summary>Use your own keys</summary>
+          <p class="hint">For live data without keys on the server. Keys stay in this browser tab and are sent only with
+            your runs. The server keeps them in memory for that run and never saves or logs them.</p>
+          <div class="more-grid">
+            <label>Adzuna app ID<input id="k-adzuna-id" type="password" autocomplete="off" spellcheck="false"></label>
+            <label>Adzuna app key<input id="k-adzuna-key" type="password" autocomplete="off" spellcheck="false"></label>
+            <label><span id="k-llm-label">Model API key</span><input id="k-llm" type="password" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <p class="hint">Free Adzuna key: <a href="https://developer.adzuna.com/" target="_blank" rel="noopener">developer.adzuna.com</a>.
+            Gemini key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+            <button type="button" class="linkish" id="k-clear">Forget keys</button></p>
+        </details>
+        <p id="mode-note" class="note"></p>
+        <p id="memory-note" class="note" hidden></p>
+      </form>
     </div>
   </section>
 
-  <main class="wrap app" id="app">
-    <h2 class="app-title">Scout a market</h2>
-    <form id="request-form" class="panel request" autocomplete="off">
-      <label for="request" class="field-label">Hiring request</label>
-      <div class="request-row">
-        <input id="request" name="request" type="text" required maxlength="300"
-               placeholder="Data Analyst, Bangalore   or   Engineer, Texas">
-        <button type="submit" class="primary" id="go">Scout the market</button>
+  <main id="app">
+    <section class="work" id="work" hidden>
+      <div class="wrap">
+        <ol class="steps" id="steps" aria-label="Progress">
+          <li data-step="request">Request</li>
+          <li data-step="questions">Questions</li>
+          <li data-step="plan">Search plan</li>
+          <li data-step="brief">Brief</li>
+        </ol>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <section id="pause" class="sheet pause" hidden></section>
       </div>
-      <div class="options">
-        <fieldset class="seg" aria-label="Data and model">
-          <label><input type="radio" name="mode" value="live"> Live data</label>
-          <label><input type="radio" name="mode" value="demo" checked> Demo data</label>
-        </fieldset>
-        <label class="inline">Model
-          <select id="provider"></select>
-        </label>
-        <label class="inline check"><input type="checkbox" id="approve"> Review the search plan before fetching</label>
-      </div>
-      <details class="more">
-        <summary>Optional details</summary>
-        <div class="more-grid">
-          <label>Seniority<select id="seniority"><option value="">Any</option><option>junior</option><option>mid</option><option>senior</option><option>lead</option></select></label>
-          <label>Work mode<select id="workmode"><option value="">Any</option><option>onsite</option><option>hybrid</option><option>remote</option></select></label>
-          <label>Report pay in<select id="currency"><option value="">Local currency</option><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option><option>SGD</option></select></label>
-        </div>
-      </details>
-      <details class="more" id="keys-box">
-        <summary>Use your own keys</summary>
-        <p class="hint">For live data without keys on the server. Keys stay in this browser tab and are sent only with
-          your runs. The server keeps them in memory for that run and never saves or logs them.</p>
-        <div class="more-grid">
-          <label>Adzuna app ID<input id="k-adzuna-id" type="password" autocomplete="off" spellcheck="false"></label>
-          <label>Adzuna app key<input id="k-adzuna-key" type="password" autocomplete="off" spellcheck="false"></label>
-          <label><span id="k-llm-label">Model API key</span><input id="k-llm" type="password" autocomplete="off" spellcheck="false"></label>
-        </div>
-        <p class="hint">Free Adzuna key: <a href="https://developer.adzuna.com/" target="_blank" rel="noopener">developer.adzuna.com</a>.
-          Gemini key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
-          <button type="button" class="linkish" id="k-clear">Forget keys</button></p>
-      </details>
-      <p id="mode-note" class="note"></p>
-      <p id="memory-note" class="note" hidden></p>
-    </form>
-
-    <ol class="steps" id="steps" aria-label="Progress">
-      <li data-step="request">Request</li>
-      <li data-step="questions">Questions</li>
-      <li data-step="plan">Search plan</li>
-      <li data-step="brief">Brief</li>
-    </ol>
-
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-    <section id="pause" class="panel pause" hidden></section>
-    <section id="brief" hidden></section>
+    </section>
+    <section id="brief" class="brief-wrap" hidden></section>
   </main>
 
-  <footer class="wrap foot">Built with LangGraph. Figures are computed from the postings; the model only writes the words.</footer>
+  <section class="how" id="how">
+    <div class="wrap">
+      <h2>How a request becomes a brief</h2>
+      <div class="stop" data-pose="ask">
+        <h3>It asks when you're vague</h3>
+        <p>"Engineer, Texas" could mean three different jobs. The agent pauses with one to three questions, then carries on from the same point with your answers.</p>
+      </div>
+      <div class="stop" data-pose="fetch">
+        <h3>It searches job postings</h3>
+        <p>The model picks the job titles and runs the searches on Adzuna. Duplicates and off-topic titles are dropped before anything is counted.</p>
+      </div>
+      <div class="stop" data-pose="widen">
+        <h3>It looks wider if there's too little</h3>
+        <p>Too few postings? It adds similar titles, then a bigger area. Twice at most, and the brief tells you when it happened.</p>
+      </div>
+      <div class="stop" data-pose="pay">
+        <h3>It works out the pay</h3>
+        <p>Hourly and monthly figures become yearly ones, in one currency. Python does the maths, so the model never gets to guess a number.</p>
+      </div>
+      <div class="stop" data-pose="skill">
+        <h3>It ranks the skills</h3>
+        <p>Each skill counts once per posting, and spellings like Postgres and PostgreSQL are merged. You see which ones to lead the ad with.</p>
+      </div>
+      <div class="stop" data-pose="brief">
+        <h3>It writes the brief</h3>
+        <p>Findings with a confidence tag, a salary band, a hiring outlook, and the postings behind every figure. Read it here, or download Markdown or JSON.</p>
+        <button type="button" class="primary" id="start">Scout a market</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot"><div class="wrap">Built with LangGraph. Figures are computed from the postings; the model only writes the words. The lights are an illustration, not market data.</div></footer>
+  <script src="/static/city.js"></script>
+  <script src="/static/scene.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/intro.js"></script>
 </body>
 </html>

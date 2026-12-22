@@ -33,7 +33,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 
 python cli.py "Engineer, Texas" --offline              # pauses, asks 2 questions, resumes, prints the brief
-pytest -q                                              # 78 tests, no keys or network
+pytest -q                                              # 81 tests, no keys or network
 ```
 
 `--offline` runs the real graph on bundled **synthetic** Adzuna-shaped postings with a rule-based
@@ -71,7 +71,7 @@ pip install -r requirements.txt
 **3. Check it works without any keys**
 
 ```bash
-pytest -q                                   # 78 tests, all APIs mocked
+pytest -q                                   # 81 tests, all APIs mocked
 python cli.py "Engineer, Texas" --offline   # synthetic data: asks 2 questions, then prints a brief
 ```
 
@@ -123,9 +123,11 @@ These were taken in Demo mode (synthetic data), so the figures are illustrative.
 
 | | |
 |---|---|
-| **Intro: the agent's steps animate once**<br>![Intro](docs/images/01-intro.png) | **Key features**<br>![Features](docs/images/02-features.png) |
-| **The request form, with optional keys**<br>![Request](docs/images/03-request.png) | **Ambiguous request: the agent pauses and asks**<br>![Questions](docs/images/04-questions.png) |
-| **The brief: outlook, pay band, skills to lead with**<br>![Brief](docs/images/05-brief.png) | **Findings in plain English, with confidence tags**<br>![Findings](docs/images/06-findings.png) |
+| **Opening: every light is a job posting**<br>![Opening](docs/images/01-hero.png) | **How it works: the lights become the pay curve as you scroll**<br>![How it works](docs/images/02-how-it-works.png) |
+| **A run in progress: the scout sweeps the city**<br>![Run](docs/images/03-run.png) | **Ambiguous request: the agent pauses and asks**<br>![Questions](docs/images/04-questions.png) |
+| **The brief: outlook and typical pay**<br>![Brief](docs/images/05-brief.png) | **Skills and findings, with confidence tags**<br>![Findings](docs/images/06-findings.png) |
+
+The intro film is [web/static/media/intro.mp4](web/static/media/intro.mp4) (15 seconds, no sound).
 
 ## Setup with real data
 
@@ -161,10 +163,16 @@ python cli.py "Data Analyst, Bangalore" --provider gemini --out runs/da_blr   # 
 uvicorn web.server:app --reload          # open http://localhost:8000
 ```
 
-One page: a short intro (the agent's steps animate once) and the key features, then the request form. Answer the questions, optionally review the plan, and read the brief: the hiring outlook, typical pay, skills to lead the ad with, and plain-English findings with confidence tags. Live
-progress shows each graph step as it runs. Any LLM or API failure is shown in a red notice on the
+One page: a 15-second intro film (once per tab, can be skipped), then the request form over a live night city where every light stands for a job posting. Answer the questions, optionally review the plan, and read the brief: the hiring outlook, typical pay, skills to lead the ad with, and plain-English findings with confidence tags. Live
+progress shows each graph step as it runs while the scout sweeps the city. Any LLM or API failure is shown in a red notice on the
 brief instead of a silent spinner. A Live/Demo switch runs the same graph on synthetic data when no
 keys are set.
+
+**How the page is made.** Plain HTML, CSS and JavaScript, no build step. `web/static/city.js` is a small
+WebGL engine for the city; `scene.js` ties it to scrolling and to the run in progress; `intro.js` plays the
+film. The film is drawn by the same engine, frame by frame: with the server running,
+`node scripts/film/render.mjs` rebuilds it (needs Playwright and ffmpeg). People who ask their system for
+reduced motion get a still city and no autoplaying film. The lights are an illustration, not market data.
 
 **Keys on the page.** Under *Use your own keys* a visitor can paste an Adzuna app ID and key and a
 key for the chosen model, so a deployed copy works without any keys on the server. The keys stay in
@@ -336,7 +344,7 @@ Fewer than 10 relevant postings means Hard to fill (scarcity). Zero postings mea
 ## Tests
 
 ```bash
-pytest -q        # 78 tests, about 12 seconds, no keys or network
+pytest -q        # 81 tests, about 12 seconds, no keys or network
 ```
 
 The suite uses saved Adzuna-format JSON, `httpx.MockTransport` for API failures, a scripted LLM, and a

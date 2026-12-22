@@ -1,5 +1,8 @@
 """FastAPI backend: start -> pause -> resume on the same thread -> brief."""
 import json
+import re
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -123,3 +126,30 @@ def test_memory_endpoint_shows_and_forgets_remembered_currency(client):
     assert done["brief"]["hiring_outlook"] and "USD" in done["markdown"]     # remembered on the next run
     assert client.delete(f"/api/prefs/{uid}").json()["prefs"] == {}
     assert client.get(f"/api/prefs/{uid}").json()["prefs"] == {}
+
+
+# ---------------------------------------------------------------- the page itself
+STATIC = Path(__file__).resolve().parents[1] / "web" / "static"
+
+
+def test_every_asset_the_page_uses_exists():
+    files = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("index.html", "app.css", "intro.js", "scene.js"))
+    paths = set(re.findall(r"/static/([\w./-]+)", files))
+    assert {"media/intro.mp4", "media/intro-720.mp4", "media/poster.jpg", "city.js"} <= paths
+    assert [p for p in sorted(paths) if not (STATIC / p).is_file()] == []
+
+
+def test_every_element_the_scripts_look_up_exists():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    js = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("app.js", "intro.js", "scene.js"))
+    wanted = set(re.findall(r"""\$\(["']#([\w-]+)["']\)""", js)) | set(re.findall(r"""getElementById\("([\w-]+)"\)""", js))
+    known = set(re.findall(r'id="([\w-]+)"', html + js))
+    if 'id="a${i}"' in js:                       # answer boxes are numbered: a0, a1, ...
+        known.add("a0")
+    assert wanted - known == set()
+
+
+def test_intro_film_can_be_seeked(client):
+    """Safari only plays video from servers that answer range requests."""
+    r = client.get("/static/media/intro.mp4", headers={"Range": "bytes=0-99"})
+    assert r.status_code == 206 and len(r.content) == 100 and r.headers["content-type"] == "video/mp4"

@@ -5,7 +5,8 @@
   const fmt = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
   const form = $("#request-form"), go = $("#go"), statusEl = $("#status");
-  const pauseEl = $("#pause"), briefEl = $("#brief"), stepsEl = $("#steps");
+  const pauseEl = $("#pause"), briefEl = $("#brief"), stepsEl = $("#steps"), workEl = $("#work");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let threadId = null, cfg = null;
   const userId = localStorage.getItem("scout-user") || (() => {
     const id = "web-" + Math.random().toString(36).slice(2, 10); localStorage.setItem("scout-user", id); return id;
@@ -116,35 +117,42 @@
     const text = $("#request").value.trim();
     if (!text) return;
     const request = text;
+    threadId = null; pauseEl.innerHTML = "";
     pauseEl.hidden = true; briefEl.hidden = true; sawQuestions = false;
+    workEl.hidden = false; workEl.classList.remove("finished");
     setSteps("request");
     await run(() => api("/api/runs", { request, mode: form.mode.value, provider: $("#provider").value, approve_plan: $("#approve").checked, user_id: userId,
       seniority: $("#seniority").value || null, work_mode: $("#workmode").value || null, currency: $("#currency").value || null,
       keys: form.mode.value === "live" ? typedKeys() : null }),
-      "Reading the request and the market…");
+      "Reading the market");
   });
 
-  const progressEl = document.createElement("ul");
-  progressEl.className = "progress";
-  statusEl.after(progressEl);
+  const elapsedEl = document.createElement("p"), progressEl = document.createElement("ul");
+  elapsedEl.className = "elapsed"; progressEl.className = "progress";
+  statusEl.after(elapsedEl, progressEl);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function run(call, busyText) {
-    go.disabled = true; setStatus(busyText, "busy"); progressEl.innerHTML = "";
-    pauseEl.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    go.disabled = true; setStatus(busyText, "busy"); progressEl.innerHTML = ""; elapsedEl.textContent = "";
+    pauseEl.hidden = true;
+    window.scene.setRun("search");
+    workEl.scrollIntoView({ block: "start" });
     const t0 = Date.now();
     try {
       let data = await call();
       while (data.status === "running") {
         await sleep(700);
         data = await api(`/api/runs/${data.thread_id}`);
-        progressEl.innerHTML = data.steps.map((s) => `<li>${esc(s)}</li>`).join("");
-        setStatus(`${busyText} ${Math.round((Date.now() - t0) / 1000)}s`, "busy");
+        data.steps.slice(progressEl.children.length).forEach((s) => progressEl.insertAdjacentHTML("beforeend", `<li>${esc(s)}</li>`));
+        elapsedEl.textContent = `${Math.round((Date.now() - t0) / 1000)} seconds so far`;
       }
       if (data.status === "error") throw new Error("The run failed: " + data.error);
+      window.scene.setRun(data.status === "needs_input" ? "ask" : "done");
       handle(data);
-    } catch (err) { setStatus(err.message, "error"); }
-    finally { go.disabled = false; }
+    } catch (err) {
+      window.scene.setRun("ask"); setStatus(err.message, "error");   // a still city behind the message
+      if (threadId && pauseEl.innerHTML) pauseEl.hidden = false;      // keep typed answers so they can be sent again
+    } finally { go.disabled = false; elapsedEl.textContent = ""; }
   }
 
   function handle(data) {
@@ -156,12 +164,13 @@
       else if (p.type === "plan_approval") renderPlan(p);
       return;
     }
-    pauseEl.hidden = true;
+    pauseEl.hidden = true; pauseEl.innerHTML = "";
+    workEl.classList.add("finished");
     progressEl.innerHTML = "";
     setSteps("brief", [...(sawQuestions ? [] : ["questions"]), ...($("#approve").checked ? [] : ["plan"])]);
     setStatus("");
     renderBrief(data.brief, data.markdown);
-    loadMemory();
+    loadMemory().finally(() => briefEl.scrollIntoView({ block: "start" }));   // again once the note above has settled
   }
 
   // ---------- pause 1: clarifying questions
@@ -191,9 +200,9 @@
     $("#qform").addEventListener("submit", (e) => {
       e.preventDefault();
       const answers = p.questions.map((_, i) => $(`#a${i}`).value.trim());
-      run(() => api(`/api/runs/${threadId}/resume`, { answer: answers }), "Resuming with your answers…");
+      run(() => api(`/api/runs/${threadId}/resume`, { answer: answers }), "Picking up with your answers");
     });
-    $("#a0")?.focus();
+    $("#a0")?.focus({ preventScroll: true });
   }
 
   // ---------- pause 2: search plan approval
@@ -223,7 +232,7 @@
       const fields = { location: $("#p-loc").value.trim(), country_code: $("#p-cc").value.trim().toLowerCase(),
         max_days_old: Number($("#p-days").value), target_postings: Number($("#p-target").value) };
       for (const [k, v] of Object.entries(fields)) if (v !== plan[k]) edits[k] = v;
-      run(() => api(`/api/runs/${threadId}/resume`, { answer: { approved: true, edits } }), "Fetching and analysing postings…");
+      run(() => api(`/api/runs/${threadId}/resume`, { answer: { approved: true, edits } }), "Fetching and analysing postings");
     });
   }
 
@@ -257,64 +266,87 @@
     const demo = n.data_source.includes("fixtures");
     const zone = o.rating === "Favourable" ? 0 : o.rating === "Competitive" ? 1 : 2;
     const pin = Math.max(0, Math.min(100, o.score));
+    const byScore = zone === (o.score < 35 ? 0 : o.score < 72 ? 1 : 2);     // under 10 postings the rating is scarcity, not score
     const pay = sb ? `<div class="kf-value">${money(sb.median ?? (sb.min + sb.max) / 2, sb.currency)} <small>a year</small></div>
-        <p class="kf-note">Most offers fall between ${money(sb.min, sb.currency)} and ${money(sb.max, sb.currency)}${sb.basis === "predicted" ? " (Adzuna estimates)" : ""}</p>`
+        ${payBand(sb)}
+        <p class="kf-note">Half of offers fall in this range${sb.basis === "predicted" ? " (Adzuna estimates)" : ""}</p>`
       : `<div class="kf-value text">Not enough data</div><p class="kf-note">${esc(rec.salary_note)}</p>`;
     const days = n.days_searched ? `, last ${n.days_searched} days` : "";
-    let d = 0; const rise = () => `class="rise" style="animation-delay:${(d++ * 0.08).toFixed(2)}s"`;
-    briefEl.innerHTML = `
-      <div class="brief-head" ${rise()}><p class="crumb">Market brief</p>
-        <h2>${esc(req.role)}${req.location ? ` in ${esc(req.location)}` : ""}${demo ? `<span class="tag-demo">Demo data</span>` : ""}</h2></div>
-      <div class="verdict" ${rise()}>
-        <div class="label">Hiring outlook</div>
-        <div class="rating ${o.rating.split(" ")[0]}">${esc(o.rating)}</div>
-        <p>${esc(OUTLOOK_PLAIN[o.rating] || o.reason)}</p>
-        <div class="vscale" role="img" aria-label="Market pressure ${o.score} of 100: ${esc(o.rating)}">
-          <span class="${zone === 0 ? "on" : ""}">Favourable</span><span class="${zone === 1 ? "on" : ""}">Competitive</span><span class="${zone === 2 ? "on" : ""}">Hard to fill</span>
-          <i class="pin" style="left:calc(${pin}% - 1px)" title="Market pressure ${o.score} of 100"></i>
+    briefEl.innerHTML = `<div class="wrap">
+      <div class="brief-head"><h2>${esc(req.role)}${req.location ? ` in ${esc(req.location)}` : ""}</h2>${demo ? `<span class="tag-demo">Demo data, not real figures</span>` : ""}</div>
+      <div class="verdict">
+        <div><p class="label">Hiring outlook</p>
+          <div class="rating ${o.rating.split(" ")[0]}">${esc(o.rating)}</div></div>
+        <p class="plain">${esc(OUTLOOK_PLAIN[o.rating] || o.reason)}</p>
+        <div class="long">
+          ${byScore ? lamps(o, zone, pin) : `<p class="kf-note">Rated on scarcity: ${n.postings_analysed ? `only ${n.postings_analysed} relevant posting${n.postings_analysed === 1 ? "" : "s"}, too few for the market pressure score to decide.` : "no relevant postings were found."}</p>`}
+          <p class="kf-note">Market pressure ${o.score} of 100. ${esc(o.reason.replace(/\s*\(pressure score[^)]*\)/i, ""))}</p>
         </div>
-        <p class="kf-note" style="margin-top:10px">Market pressure ${o.score} of 100. ${esc(o.reason.replace(/\s*\(pressure score[^)]*\)/i, ""))}</p>
       </div>
-      <div class="keyfacts" ${rise()}>
+      <div class="keyfacts">
         <div><div class="kf-label">Open roles found</div><div class="kf-value">${n.postings_analysed}</div>
           <p class="kf-note">${n.distinct_employers ? `from ${n.distinct_employers} employers` : "relevant postings"}${days}${n.retries_used ? `, search widened ${n.retries_used}×` : ""}</p></div>
         <div><div class="kf-label">Typical pay</div>${pay}</div>
         <div><div class="kf-label">Advertise as</div><div class="kf-value text">${esc(rec.job_title)}</div><p class="kf-note">the most common real job title</p></div>
       </div>
-      ${skillBars(rec, n.postings_analysed, rise)}
       ${problemsHtml(n)}
-      <p class="summary-line" ${rise()}>${esc(b.summary)}</p>
-      <div class="tabs" role="tablist">
+      ${skillBars(rec, n.postings_analysed)}
+      <p class="summary-line">${esc(b.summary)}</p>
+      <div class="tabs" role="tablist" aria-label="Parts of the brief">
         ${["What we found", "Sources", "Run notes", "Full brief", "JSON"].map((t, i) =>
-          `<button role="tab" aria-selected="${i === 0}" data-tab="${i}">${t}</button>`).join("")}
+          `<button role="tab" id="tab${i}" aria-controls="panel${i}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}" data-tab="${i}">${t}</button>`).join("")}
       </div>
-      <div class="tabpanel" data-panel="0">${findingsHtml(b, rise)}</div>
-      <div class="tabpanel" data-panel="1" hidden>${sourcesHtml(b)}</div>
-      <div class="tabpanel" data-panel="2" hidden>${notesHtml(n)}</div>
-      <div class="tabpanel" data-panel="3" hidden><pre>${esc(markdown)}</pre></div>
-      <div class="tabpanel" data-panel="4" hidden><pre>${esc(JSON.stringify(b, null, 2))}</pre></div>
+      ${[findingsHtml(b), sourcesHtml(b), notesHtml(n), `<pre tabindex="0">${esc(markdown)}</pre>`, `<pre tabindex="0">${esc(JSON.stringify(b, null, 2))}</pre>`].map((html, i) =>
+        `<div class="tabpanel" role="tabpanel" id="panel${i}" aria-labelledby="tab${i}" data-panel="${i}" ${i ? "hidden" : ""}>${html}</div>`).join("")}
       <div class="downloads">
         <button class="ghost" id="dl-md">Download Markdown</button>
         <button class="ghost" id="dl-json">Download JSON</button>
-      </div>`;
+        <button class="ghost" id="again">Scout another market</button>
+      </div></div>`;
     briefEl.hidden = false;
-    briefEl.querySelectorAll(".tabs button").forEach((btn) => btn.addEventListener("click", () => {
-      briefEl.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === btn)));
+    const tabs = [...briefEl.querySelectorAll(".tabs button")];
+    const pick = (btn) => {
+      tabs.forEach((x) => { x.setAttribute("aria-selected", String(x === btn)); x.tabIndex = x === btn ? 0 : -1; });
       briefEl.querySelectorAll(".tabpanel").forEach((p) => { p.hidden = p.dataset.panel !== btn.dataset.tab; });
-    }));
+    };
+    tabs.forEach((btn, i) => {
+      btn.addEventListener("click", () => pick(btn));
+      btn.addEventListener("keydown", (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; pick(next); next.focus(); }
+      });
+    });
+    const bars = briefEl.querySelector(".skillbars");
+    new IntersectionObserver((seen, io) => seen.forEach((e) => { if (e.isIntersecting) { bars.classList.add("seen"); io.disconnect(); } }), { threshold: 0.2 }).observe(bars);
+    $("#again").addEventListener("click", newRequest);
     const slug = `${req.role}_${req.location}`.toLowerCase().replace(/[^a-z0-9]+/g, "_");
     $("#dl-md").addEventListener("click", () => download(`brief_${slug}.md`, markdown, "text/markdown"));
     $("#dl-json").addEventListener("click", () => download(`brief_${slug}.json`, JSON.stringify(b, null, 2), "application/json"));
     briefEl.scrollIntoView({ block: "start" });
   }
 
-  function skillBars(rec, total, rise) {
+  /** Market pressure as a street of 100 lamps, lit up to the score. */
+  function lamps(o, zone, pin) {
+    const score = Math.round(pin), colour = ["var(--good)", "var(--warn)", "var(--bad)"];
+    return `<div class="lamps" style="--c:${colour[zone]}" role="img" aria-label="Market pressure ${o.score} of 100: ${esc(o.rating)}">
+        ${Array.from({ length: 100 }, (_, i) => `<i class="${i < score ? "lit" : ""}${i === score - 1 ? " end" : ""}" style="--i:${i}"></i>`).join("")}</div>
+      <div class="zones" aria-hidden="true">${["Favourable", "Competitive", "Hard to fill"].map((z, i) => `<span class="${i === zone ? "on" : ""}">${z}</span>`).join("")}</div>`;
+  }
+
+  /** The middle half of offers, with the median marked where it really falls. */
+  function payBand(sb) {
+    const at = sb.median != null && sb.max > sb.min ? Math.max(0, Math.min(100, ((sb.median - sb.min) / (sb.max - sb.min)) * 100)) : null;
+    return `<div class="band"><div class="rail">${at == null ? "" : `<span class="mid" style="left:${at.toFixed(1)}%" title="Median"></span>`}</div>
+      <div class="ends"><span>${money(sb.min, sb.currency)}</span><span>${money(sb.max, sb.currency)}</span></div></div>`;
+  }
+
+  function skillBars(rec, total) {
     const rows = rec.skill_shares?.length ? rec.skill_shares
       : rec.top_skills.map((name) => ({ name, share: null }));
     if (!rows.length) return `<div class="skillbars"><h3>Skills to lead the job ad with</h3><p class="kf-note">Not enough skill data in these postings.</p></div>`;
-    return `<div class="skillbars" ${rise()}><h3>Skills to lead the job ad with</h3>
+    return `<div class="skillbars"><h3>Skills to lead the job ad with</h3>
       ${rows.map((r, i) => `<div class="bar-row"><span class="name">${esc(r.name)}</span>
-        <div class="bar" role="img" aria-label="${esc(r.name)}: ${r.count ?? ""} of ${total} postings"><i style="width:${Math.round((r.share ?? 0) * 100)}%;animation-delay:${(0.3 + i * 0.08).toFixed(2)}s"></i></div>
+        <div class="bar" role="img" aria-label="${esc(r.name)}: ${r.count ?? ""} of ${total} postings"><i style="width:${Math.round((r.share ?? 0) * 100)}%;animation-delay:${(i * 0.09).toFixed(2)}s"></i></div>
         <span class="count" title="${r.count ?? ""} of ${total} postings">${r.share != null ? `${ratio(r.share)} ads` : ""}</span></div>`).join("")}
     </div>`;
   }
@@ -334,9 +366,9 @@
       ${jobs ? "Check the Adzuna app ID and key, then run again." : "Check the model key, or try again in a minute."}</div>`;
   }
 
-  function findingsHtml(b, rise) {
+  function findingsHtml(b) {
     return b.insights.map((ins) => `
-      <div class="finding" ${rise()}>
+      <div class="finding">
         <div>
           <h4>${esc(ins.headline || ins.text)}</h4>
           ${ins.meaning ? `<p>${esc(ins.meaning)}</p>` : ""}
@@ -349,10 +381,10 @@
 
   function sourcesHtml(b) {
     if (!b.sources.length) return `<p class="k">No postings to show.</p>`;
-    return `<table><thead><tr><th>Posting</th><th>Company</th><th>Location</th><th>Posted</th><th>Pay</th></tr></thead><tbody>
+    return `<div class="table-scroll"><table><thead><tr><th>Posting</th><th>Company</th><th>Location</th><th>Posted</th><th>Pay</th></tr></thead><tbody>
       ${b.sources.map((s) => `<tr><td>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}<br><span class="k">${esc(s.id)}</span></td>
         <td>${esc(s.company)}</td><td>${esc(s.location)}</td><td>${esc(s.created || "")}</td><td>${esc(s.salary || "Not stated")}</td></tr>`).join("")}
-      </tbody></table>`;
+      </tbody></table></div>`;
   }
 
   function notesHtml(n) {
@@ -365,9 +397,9 @@
       <h3>Assumptions</h3>${list(n.assumptions)}
       <h3>Warnings</h3>${list(n.warnings)}
       <h3>Search calls</h3>
-      <table><thead><tr><th>Round</th><th>Title</th><th>Where</th><th>Days</th><th>Page</th><th>Results</th></tr></thead><tbody>
-      ${n.search_attempts.map((a) => `<tr><td>${a.round}</td><td>${esc(a.what)}</td><td>${esc(a.where || a.country)}</td><td>${a.max_days_old}</td><td>${a.page}</td><td>${a.error ? `<span style="color:var(--brick)">${esc(a.error)}</span>` : a.results}</td></tr>`).join("")}
-      </tbody></table>
+      <div class="table-scroll"><table><thead><tr><th>Round</th><th>Title</th><th>Where</th><th>Days</th><th>Page</th><th>Results</th></tr></thead><tbody>
+      ${n.search_attempts.map((a) => `<tr><td>${a.round}</td><td>${esc(a.what)}</td><td>${esc(a.where || a.country)}</td><td>${a.max_days_old}</td><td>${a.page}</td><td>${a.error ? `<span class="err">${esc(a.error)}</span>` : a.results}</td></tr>`).join("")}
+      </tbody></table></div>
       <p class="fnote">Source: ${esc(n.data_source)}</p></div>`;
   }
 
@@ -377,30 +409,16 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  // ---------- intro: start button, the agent graph lighting up, feature cards revealing on scroll
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("#start")?.addEventListener("click", () => {
-    $("#app").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    setTimeout(() => $("#request").focus({ preventScroll: true }), calm ? 0 : 600);
-  });
-  if (!calm) {
-    const nodes = [...document.querySelectorAll(".agent .node")];
-    let i = 0;
-    setTimeout(() => {
-      $("#flow")?.classList.add("on");
-      setInterval(() => { nodes.forEach((nd, j) => nd.classList.toggle("lit", j === i)); i = (i + 1) % nodes.length; }, 900);
-    }, 3600);
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) {
-        e.target.classList.add("in"); io.unobserve(e.target);
-        setTimeout(() => { e.target.style.transitionDelay = "0s"; }, 900);   // hover reacts instantly afterwards
-      }
-    }), { threshold: 0.15 });
-    document.querySelectorAll(".reveal").forEach((el, k) => { el.style.transitionDelay = `${(k % 3) * 0.08}s`; io.observe(el); });
-  } else {
-    document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+  // ---------- shortcuts back to the request
+  function newRequest() {
+    $("#hero").scrollIntoView({ block: "start" });
+    setTimeout(() => { $("#request").focus({ preventScroll: true }); $("#request").select(); }, calm ? 0 : 700);
   }
+  $("#start").addEventListener("click", newRequest);
+  document.querySelectorAll("[data-try]").forEach((b) => b.addEventListener("click", () => {
+    $("#request").value = b.dataset.try; $("#request").focus();
+  }));
 
+  loadConfig().catch((err) => { $("#mode-note").textContent = "Could not reach the server: " + err.message; });
   loadMemory();
-  loadConfig().catch((e) => setStatus("Could not reach the server: " + e.message, "error"));
 })();
