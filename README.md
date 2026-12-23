@@ -19,7 +19,7 @@ and Markdown. Every number in the brief is computed in Python and lists the post
 | **Live app** | <https://talent-market-scout-1he9.onrender.com> (paste your own keys under *Use your own keys*, or use Demo data; the free instance sleeps when idle, so the first load can take about a minute) |
 | **Write-up (1 page)** | [docs/WRITEUP.md](docs/WRITEUP.md) |
 | **Sample runs** | [samples/](samples/) |
-| **Demo walkthrough** | *add the video link here* |
+| **Demo walkthrough** | https://www.loom.com/share/7b29b68910074ba7ba348e5107d53f68 |
 | **Graph source** | [src/scout/graph.py](src/scout/graph.py) · [docs/graph.mmd](docs/graph.mmd) |
 
 ---
